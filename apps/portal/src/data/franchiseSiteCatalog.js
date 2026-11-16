@@ -1,6 +1,6 @@
 import { siteFilterOptions } from './mockReports';
 
-const PORTAL_KFC_SITES = siteFilterOptions.filter((option) => option !== 'All sites');
+const PORTAL_KFC_SITES = siteFilterOptions.filter((option) => option !== 'All properties');
 
 /** Franchise units selectable in Add/Edit User — CBX Figma + portal KFC scope. */
 export const FRANCHISE_OPTIONS = [
@@ -39,13 +39,15 @@ export const ALL_FRANCHISES_FILTER = 'All franchises';
 
 export const userFranchiseFilterOptions = [ALL_FRANCHISES_FILTER, ...FRANCHISE_OPTIONS];
 
-/** Toolbar site filter — scoped to the selected franchise when one is chosen. */
+/** Toolbar property filter — scoped to selected franchise(s) when any are chosen. */
 export function getUserSiteFilterOptions(franchiseFilter) {
-  const allSitesLabel = 'All sites';
-  const franchises =
-    franchiseFilter && franchiseFilter !== ALL_FRANCHISES_FILTER
-      ? [franchiseFilter]
-      : FRANCHISE_OPTIONS;
+  const allSitesLabel = 'All properties';
+  let franchises = FRANCHISE_OPTIONS;
+  if (Array.isArray(franchiseFilter)) {
+    if (franchiseFilter.length > 0) franchises = franchiseFilter;
+  } else if (franchiseFilter && franchiseFilter !== ALL_FRANCHISES_FILTER) {
+    franchises = [franchiseFilter];
+  }
   return [allSitesLabel, ...getSitesForFranchises(franchises)];
 }
 

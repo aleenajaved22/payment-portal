@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { FilterSelect } from './FilterSelect';
+import { FilterMultiSelect } from './FilterMultiSelect';
 import { ToolbarDateRangeField } from './ToolbarDateRangeField';
 import { Button, Search } from './design-system';
 import { toolbarSearchFieldSx, toolbarSearchIconSx } from './toolbarSearchFieldSx';
@@ -61,13 +62,13 @@ export function ReportsToolbar({
         />
 
         <Stack direction="row" spacing={0.5} flexWrap="wrap" alignItems="center" sx={{ flexShrink: 0 }}>
-          <FilterSelect
-            label="Sites"
+          <FilterMultiSelect
+            label="Properties"
             value={site}
             onChange={onSiteChange}
             options={siteFilterOptions}
             searchable
-            searchPlaceholder="Search sites"
+            searchPlaceholder="Search properties"
           />
           <FilterSelect
             label="Report Type"

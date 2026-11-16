@@ -214,7 +214,7 @@ function SegmentStatCell({ segment, isActive, onSelect, showDivider }) {
     >
       <Stack
         direction="row"
-        spacing={1.5}
+        spacing={2}
         alignItems="center"
         justifyContent="flex-start"
         sx={{ minWidth: 0, maxWidth: '100%', minHeight: 41 }}

@@ -86,7 +86,7 @@ export const mockReports = REPORT_ROWS.map((row, index) => {
   };
 });
 
-export const siteFilterOptions = ['All sites', 'KFC Owen Tech', 'KFC Lakeview', 'KFC Fremont'];
+export const siteFilterOptions = ['All properties', 'KFC Owen Tech', 'KFC Lakeview', 'KFC Fremont'];
 export const reportTypeFilterOptions = ['All types', 'Visit Report'];
 /** Date-range presets — always one is selected (default on Reports: This Week). */
 export const weekFilterOptions = ['This Week', 'Last Week', 'This Month'];

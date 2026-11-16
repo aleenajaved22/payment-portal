@@ -85,7 +85,7 @@ export function InvoicePreviewDrawer({ open, invoice, onClose, onPayNow }) {
         >
           Download Invoice
         </Button>
-        {invoice && invoice.status !== 'Paid' ? (
+        {invoice && invoice.status !== 'Paid' && onPayNow ? (
           <Button
             variant="primary"
             onClick={() => onPayNow?.(invoice)}

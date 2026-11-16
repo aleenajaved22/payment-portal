@@ -97,18 +97,20 @@ function MethodMenu({ methods, activeId, onSelect, onManage }) {
           );
         })}
 
-        <MenuItem
-          onClick={() => {
-            close();
-            onManage();
-          }}
-          sx={{ py: 1.25, gap: 1.25, mt: 0.5 }}
-        >
-          <SettingsOutlinedIcon sx={{ fontSize: 18, color: theme.palette.textSecondary2 }} />
-          <Typography sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textPrimary }}>
-            Manage payment methods
-          </Typography>
-        </MenuItem>
+        {onManage ? (
+          <MenuItem
+            onClick={() => {
+              close();
+              onManage();
+            }}
+            sx={{ py: 1.25, gap: 1.25, mt: 0.5 }}
+          >
+            <SettingsOutlinedIcon sx={{ fontSize: 18, color: theme.palette.textSecondary2 }} />
+            <Typography sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textPrimary }}>
+              Manage payment methods
+            </Typography>
+          </MenuItem>
+        ) : null}
       </Menu>
     </>
   );
@@ -119,6 +121,7 @@ export function PaymentMethodPanel({
   methods = [],
   onSelectMethod,
   onManage,
+  allowManage = true,
   flex = 1,
   last = false,
   sx,
@@ -131,7 +134,7 @@ export function PaymentMethodPanel({
       <CardHeading
         title="Active Payment Method"
         action={
-          methodCount > 0 ? (
+          methodCount > 0 && allowManage ? (
             <MethodMenu
               methods={methods}
               activeId={method?.id}
@@ -149,11 +152,15 @@ export function PaymentMethodPanel({
               No payment method saved
             </Typography>
             <Typography sx={{ fontSize: 13, color: theme.palette.textSecondary2 }}>
-              Add one so plan charges can settle automatically.
+              {allowManage
+                ? 'Add one so plan charges can settle automatically.'
+                : 'Your organization has not added a payment method yet.'}
             </Typography>
-            <Button variant="primary" onClick={onManage} sx={{ alignSelf: 'flex-start' }}>
-              Add a payment method
-            </Button>
+            {allowManage && onManage ? (
+              <Button variant="primary" onClick={onManage} sx={{ alignSelf: 'flex-start' }}>
+                Add a payment method
+              </Button>
+            ) : null}
           </Stack>
         ) : (
           <PaymentMethodArtwork method={method} />

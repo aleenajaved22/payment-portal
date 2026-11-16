@@ -14,6 +14,7 @@ import { InvoiceBoardList } from '../components/InvoiceBoardList';
 import { InvoicesToolbar } from '../components/InvoicesToolbar';
 import { EmptyState, InvoicesTable } from '../components/design-system';
 import { useInvoices } from '../context/InvoicesContext';
+import { usePortalView } from '../context/PortalViewContext';
 import { usePaymentMethods } from '../context/PaymentMethodsContext';
 import { PaymentConfirmationToast } from '../components/PaymentConfirmationToast';
 import {
@@ -23,6 +24,7 @@ import {
   getInvoiceStatusSegmentStats,
   getPendingInvoices,
   isAllStatusesFilter,
+  isInvoicePaidOrSettling,
   parseInvoiceAmount,
   parseInvoiceDate,
   sumInvoiceAmounts,
@@ -40,7 +42,7 @@ const STATS_LAYOUT_STORAGE_KEY = 'filtergo_portal_invoice_stats_layout';
 export function InvoicePaymentPage() {
   const theme = useTheme();
   const [query, setQuery] = useState('');
-  const [site, setSite] = useState('');
+  const [site, setSite] = useState([]);
   const [status, setStatus] = useState(ALL_STATUS_FILTER);
   const [week, setWeek] = useState('This Week');
   const [page, setPage] = useState(0);
@@ -62,7 +64,8 @@ export function InvoicePaymentPage() {
   });
 
   const { defaultMethod, defaultMethodId, methods, payAtCheckout, syncFromStorage } = usePaymentMethods();
-  const { invoices: allInvoices, markInvoicesPaid } = useInvoices();
+  const { invoices: allInvoices, beginInvoiceSettlement } = useInvoices();
+  const { isAdmin } = usePortalView();
   const [lastPayment, setLastPayment] = useState(null);
 
   const openInvoicePreview = (invoice) => {
@@ -76,7 +79,7 @@ export function InvoicePaymentPage() {
   };
 
   const beginPayment = (invoices) => {
-    if (!invoices.length) return;
+    if (isAdmin || !invoices.length) return;
     syncFromStorage();
     /* Clear the last confirmation as the next payment starts. It was only ever
        cleared on dismissal, so opening checkout again and cancelling brought
@@ -88,7 +91,9 @@ export function InvoicePaymentPage() {
 
   const openPaymentModalFromToolbar = () => {
     beginPayment(
-      allInvoices.filter((invoice) => selectedIds.includes(invoice.id) && invoice.status !== 'Paid'),
+      allInvoices.filter(
+        (invoice) => selectedIds.includes(invoice.id) && !isInvoicePaidOrSettling(invoice.status),
+      ),
     );
   };
 
@@ -97,7 +102,7 @@ export function InvoicePaymentPage() {
   const isBoardLayout = statsLayout === 'board';
   const pendingInvoices = useMemo(() => getPendingInvoices(allInvoices), [allInvoices]);
   const openPaymentModalForInvoice = (invoice) => {
-    if (invoice.status === 'Paid') return;
+    if (isInvoicePaidOrSettling(invoice.status)) return;
     beginPayment([invoice]);
   };
 
@@ -121,12 +126,14 @@ export function InvoicePaymentPage() {
           invoice.status.toLowerCase().includes(normalized) ||
           invoice.contract.toLowerCase().includes(normalized) ||
           invoice.dueDate.toLowerCase().includes(normalized) ||
+          (invoice.billingFrequency ?? '').toLowerCase().includes(normalized) ||
+          (invoice.payMode ?? '').toLowerCase().includes(normalized) ||
           (invoice.paymentFailureReason ?? '').toLowerCase().includes(normalized),
       );
     }
 
-    if (site) {
-      rows = rows.filter((invoice) => invoice.site === site);
+    if (site.length > 0) {
+      rows = rows.filter((invoice) => site.includes(invoice.site));
     }
 
     if (!isAllStatusesFilter(status)) {
@@ -147,8 +154,7 @@ export function InvoicePaymentPage() {
       }
 
       /* Amounts are strings like "$4,250.00", so comparing them directly sorts
-         them as text — "$980.00" lands above "$4,250.00" because "9" beats "4".
-         Noticed adding the Filters column beside it, which does sort numerically. */
+         them as text — "$980.00" lands above "$4,250.00" because "9" beats "4". */
       if (sortField === 'amount') {
         aVal = parseInvoiceAmount(aVal);
         bVal = parseInvoiceAmount(bVal);
@@ -187,7 +193,9 @@ export function InvoicePaymentPage() {
   };
 
   const handleToggleAll = (checked) => {
-    const pageIds = pagedInvoices.filter((invoice) => invoice.status !== 'Paid').map((invoice) => invoice.id);
+    const pageIds = pagedInvoices
+      .filter((invoice) => !isInvoicePaidOrSettling(invoice.status))
+      .map((invoice) => invoice.id);
     setSelectedIds((prev) => {
       if (checked) {
         return [...new Set([...prev, ...pageIds])];
@@ -223,7 +231,8 @@ export function InvoicePaymentPage() {
             onWeekChange={setWeek}
             dateRangeLabel={dateRangeLabel}
             dateRange={dateRange ?? getInvoicesSpan(allInvoices)}
-            showPayNow={selectedIds.length > 0}
+            showPayNow={!isAdmin && selectedIds.length > 0}
+            allowPayNow={!isAdmin}
             onPayNow={openPaymentModalFromToolbar}
           />
         </Box>
@@ -262,8 +271,8 @@ export function InvoicePaymentPage() {
                     onToggleRow={handleToggleRow}
                     onToggleAll={handleToggleAll}
                     onViewInvoice={openInvoicePreview}
-                    onViewInvoiceDocument={openInvoicePreview}
-                    onPayInvoice={openPaymentModalForInvoice}
+                    onPayInvoice={isAdmin ? undefined : openPaymentModalForInvoice}
+                    showRowSelection={!isAdmin}
                   />
 
                   <Stack
@@ -321,15 +330,18 @@ export function InvoicePaymentPage() {
         defaultMethodId={defaultMethodId}
         onPayNow={(payload) => {
           payAtCheckout(payload);
-          const settled = markInvoicesPaid(invoicesForPayment.map((invoice) => invoice.id));
-          if (settled.length) {
+        }}
+        onPaymentComplete={({ invoiceIds } = {}) => {
+          const ids = invoiceIds?.length
+            ? invoiceIds
+            : invoicesForPayment.map((invoice) => invoice.id);
+          const settling = beginInvoiceSettlement(ids);
+          if (settling.length) {
             setLastPayment({
-              amountLabel: formatInvoiceTotal(sumInvoiceAmounts(settled)),
-              invoiceCount: settled.length,
+              amountLabel: formatInvoiceTotal(sumInvoiceAmounts(settling)),
+              invoiceCount: settling.length,
             });
           }
-        }}
-        onPaymentComplete={() => {
           setPayModalOpen(false);
           setSelectedIds([]);
         }}
@@ -338,10 +350,14 @@ export function InvoicePaymentPage() {
         open={previewDrawerOpen}
         invoice={previewInvoice}
         onClose={closeInvoicePreview}
-        onPayNow={(invoice) => {
-          closeInvoicePreview();
-          openPaymentModalForInvoice(invoice);
-        }}
+        onPayNow={
+          isAdmin
+            ? undefined
+            : (invoice) => {
+                closeInvoicePreview();
+                openPaymentModalForInvoice(invoice);
+              }
+        }
       />
 
       <PaymentConfirmationToast

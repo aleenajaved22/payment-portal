@@ -171,7 +171,7 @@ export function InvoiceDetailPreview({ invoice }) {
 
         <Stack spacing={1} sx={{ width: '100%' }}>
           <SectionTitle>Contract Details</SectionTitle>
-          <DetailRow label="Site Name" value={invoice.site} />
+          <DetailRow label="Property Name" value={invoice.site} />
           <Stack direction="row" spacing={3} alignItems="center">
             <Typography sx={{ width: 225, flexShrink: 0, fontSize: 14, fontWeight: 500, color: theme.palette.textPrimary }}>
               Contract

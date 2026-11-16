@@ -1,8 +1,14 @@
 import Box from '@mui/material/Box';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
+import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useState } from 'react';
 import { useTheme } from '@mui/material/styles';
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import { Checkbox, Radio } from '@signal/ui';
 import { getPaymentMethodRowDisplay, getPaymentMethodType } from '../data/paymentMethodCategories';
 import { PAYMENT_METHOD_TYPES, PaymentMethodLogoIcon } from './payment-method-logos';
 
@@ -20,8 +26,180 @@ import { PAYMENT_METHOD_TYPES, PaymentMethodLogoIcon } from './payment-method-lo
  */
 
 const NEW_METHOD_VALUE = 'new';
+const PAY_SCOPE_AUTOMATIC = 'automatic';
+const PAY_SCOPE_ONCE = 'once';
+
+const PAY_SCOPE_OPTIONS = [
+  {
+    value: PAY_SCOPE_AUTOMATIC,
+    label: 'Pay now and use this method for automatic payments',
+    text: 'Authorize Filtergo to charge this payment method automatically for future invoices.',
+  },
+  {
+    value: PAY_SCOPE_ONCE,
+    label: 'Pay this time only',
+    text: 'Use this payment method for this time only. Your existing automatic payment method(s) will remain unchanged and may fail again.',
+  },
+];
+
+export const NEW_METHOD_PAY_SCOPE_OPTIONS = [
+  {
+    value: PAY_SCOPE_AUTOMATIC,
+    label: 'Pay now and save this method for automatic payments',
+    text: 'Save this payment method and authorize Filtergo to charge it automatically for future invoices.',
+  },
+  {
+    value: PAY_SCOPE_ONCE,
+    label: 'Pay this time only',
+    text: 'Use this payment method for this time only. Your existing automatic payment method(s) will remain unchanged and may fail again.',
+  },
+];
 
 export { NEW_METHOD_VALUE };
+
+/** The 18px ring used on a saved-method row. The pay-scope options share it. */
+function CheckoutRadioMark({ selected = false }) {
+  const theme = useTheme();
+
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 18,
+        height: 18,
+        borderRadius: '50%',
+        boxSizing: 'border-box',
+        border: `1.5px solid ${selected ? theme.palette.primary.main : theme.palette.borderSubtle2}`,
+      }}
+    >
+      {selected ? (
+        <Box component="span" sx={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: theme.palette.primary.main }} />
+      ) : null}
+    </Box>
+  );
+}
+
+export function PayScopeRadios({ options, name = 'checkout-pay-scope', showText = false, saveForLater = false }) {
+  const theme = useTheme();
+  const [payScope, setPayScope] = useState(options[0]?.value ?? PAY_SCOPE_AUTOMATIC);
+  const [saveMethod, setSaveMethod] = useState(false);
+
+  return (
+    <>
+    <RadioGroup
+      name={name}
+      value={payScope}
+      onChange={(event) => setPayScope(event.target.value)}
+      sx={{ mt: 2, gap: 1.5 }}
+    >
+      {options.map((option) => (
+        <FormControlLabel
+          key={option.value}
+          value={option.value}
+          labelPlacement="start"
+          control={
+            <Radio
+              disableRipple
+              icon={<CheckoutRadioMark />}
+              checkedIcon={<CheckoutRadioMark selected />}
+              sx={{
+                p: 0,
+                mr: 0,
+                '&:hover': { backgroundColor: 'transparent' },
+              }}
+            />
+          }
+          sx={{
+            m: 0,
+            width: '100%',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 2,
+          }}
+          label={
+            showText ? (
+              <Box component="span" sx={{ display: 'block' }}>
+                <Typography component="span" sx={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: '20px', color: theme.palette.textPrimary }}>
+                  {option.label}
+                </Typography>
+                <Typography component="span" sx={{ display: 'block', mt: 0.25, fontSize: 12, lineHeight: '16px', color: theme.palette.textSecondary2 }}>
+                  {option.text}
+                </Typography>
+              </Box>
+            ) : (
+              <Stack direction="row" alignItems="center" spacing={0.5} component="span">
+                <Typography component="span" sx={{ fontSize: 14, fontWeight: 400, lineHeight: '20px', color: theme.palette.textPrimary }}>
+                  {option.label}
+                </Typography>
+                <Tooltip
+                  title={option.text}
+                  placement="top"
+                  describeChild
+                  slotProps={{
+                    tooltip: {
+                      sx: { maxWidth: 320, whiteSpace: 'normal', lineHeight: 1.4 },
+                    },
+                  }}
+                >
+                  <IconButton
+                    size="small"
+                    aria-label={option.text}
+                    onClick={(event) => event.stopPropagation()}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    sx={{
+                      width: 20,
+                      height: 20,
+                      p: 0,
+                      flexShrink: 0,
+                      color: theme.palette.textSecondary2,
+                      '& .MuiSvgIcon-root': { fontSize: 16 },
+                    }}
+                  >
+                    <InfoOutlinedIcon />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            )
+          }
+        />
+      ))}
+    </RadioGroup>
+    {saveForLater && payScope === PAY_SCOPE_ONCE ? (
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={saveMethod}
+            onChange={(event) => setSaveMethod(event.target.checked)}
+            inputProps={{ 'aria-describedby': `${name}-save-helper` }}
+            sx={{ p: 0.5 }}
+          />
+        }
+        sx={{
+          m: 0,
+          mt: 1.5,
+          alignItems: 'center',
+          gap: 1,
+          '& .MuiFormControlLabel-label': { ml: 0 },
+        }}
+        label={
+          <Box component="span" sx={{ display: 'block' }}>
+            <Typography component="span" sx={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: '20px', color: theme.palette.textPrimary }}>
+              Save this payment method for future payments
+            </Typography>
+            <Typography id={`${name}-save-helper`} component="span" sx={{ display: 'block', mt: 0.25, fontSize: 12, lineHeight: '16px', color: theme.palette.textSecondary2 }}>
+              You can select it the next time you pay. It won&apos;t be charged automatically
+            </Typography>
+          </Box>
+        }
+      />
+    ) : null}
+    </>
+  );
+}
 
 function ChoiceRow({ selected, onSelect, tabIndex, children }) {
   const theme = useTheme();
@@ -61,24 +239,8 @@ function ChoiceRow({ selected, onSelect, tabIndex, children }) {
       }}
     >
       {children}
-      {/* Drawn rather than an <input>: the row is already the control, and a real
-          radio would add a second focus stop inside it. */}
-      <Box
-        aria-hidden
-        sx={{
-          flexShrink: 0,
-          width: 18,
-          height: 18,
-          borderRadius: '50%',
-          border: `1.5px solid ${selected ? theme.palette.primary.main : theme.palette.borderSubtle2}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {selected ? (
-          <Box sx={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: theme.palette.primary.main }} />
-        ) : null}
+      <Box aria-hidden sx={{ flexShrink: 0, display: 'flex' }}>
+        <CheckoutRadioMark selected={selected} />
       </Box>
     </Box>
   );
@@ -88,7 +250,8 @@ export function CheckoutSavedMethods({ methods, selectedId, onSelect, defaultMet
   const theme = useTheme();
   if (methods.length === 0) return null;
 
-  const values = [...methods.map((method) => method.id), NEW_METHOD_VALUE];
+  const values = methods.map((method) => method.id);
+  const selectedInGroup = values.includes(selectedId);
 
   /* Roving focus: the group is one tab stop, arrows move within it. */
   const handleKeyDown = (event) => {
@@ -106,19 +269,10 @@ export function CheckoutSavedMethods({ methods, selectedId, onSelect, defaultMet
   return (
     <Box
       role="radiogroup"
-      /* Points at the visible label instead of repeating it — aria-label here
-         meant the group announced "Pay with" twice. */
-      aria-labelledby="checkout-pay-with"
+      aria-label="Pay with"
       onKeyDown={handleKeyDown}
       sx={{ mb: 2.5 }}
     >
-      <Typography
-        id="checkout-pay-with"
-        sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textSecondary2, mb: 1 }}
-      >
-        Pay with
-      </Typography>
-
       <Stack spacing={1}>
         {methods.map((method) => {
           const Logo = getPaymentMethodType(method.typeId, PAYMENT_METHOD_TYPES)?.Logo;
@@ -132,7 +286,7 @@ export function CheckoutSavedMethods({ methods, selectedId, onSelect, defaultMet
             <ChoiceRow
               key={method.id}
               selected={selected}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={selected || (!selectedInGroup && method.id === methods[0].id) ? 0 : -1}
               onSelect={() => onSelect(method.id)}
             >
               {Logo ? (
@@ -173,32 +327,9 @@ export function CheckoutSavedMethods({ methods, selectedId, onSelect, defaultMet
             </ChoiceRow>
           );
         })}
-
-        <ChoiceRow
-          selected={selectedId === NEW_METHOD_VALUE}
-          tabIndex={selectedId === NEW_METHOD_VALUE ? 0 : -1}
-          onSelect={() => onSelect(NEW_METHOD_VALUE)}
-        >
-          <Box
-            sx={{
-              flexShrink: 0,
-              width: 28,
-              height: 28,
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: theme.palette.textSecondary2,
-              backgroundColor: theme.palette.surfaceGreySubtle,
-            }}
-          >
-            <AddOutlinedIcon sx={{ fontSize: 17 }} />
-          </Box>
-          <Typography sx={{ flex: 1, fontSize: 14, fontWeight: 500, color: theme.palette.textPrimary }}>
-            Use a different payment method
-          </Typography>
-        </ChoiceRow>
       </Stack>
+
+      <PayScopeRadios options={PAY_SCOPE_OPTIONS} showText />
     </Box>
   );
 }

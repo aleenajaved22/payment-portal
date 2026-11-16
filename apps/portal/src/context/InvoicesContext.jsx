@@ -1,5 +1,9 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { mockInvoices } from '../data/mockInvoices';
+import {
+  INVOICE_PAYMENT_SETTLEMENT_MS,
+  INVOICE_STATUS_PAYMENT_IN_PROGRESS,
+  mockInvoices,
+} from '../data/mockInvoices';
 
 /**
  * The invoices the portal is currently showing.
@@ -14,6 +18,8 @@ import { mockInvoices } from '../data/mockInvoices';
  * Deliberately in memory only. A reload restores the seed data, which is what a
  * demo wants: the flow can be walked again from the top without a reset button.
  */
+
+const SETTLEABLE_STATUSES = new Set(['Pending', 'Overdue', 'Payment Failed']);
 
 const InvoicesContext = createContext(null);
 
@@ -49,7 +55,50 @@ export function InvoicesProvider({ children }) {
     [invoices],
   );
 
-  const value = useMemo(() => ({ invoices, markInvoicesPaid }), [invoices, markInvoicesPaid]);
+  /**
+   * Called when checkout succeeds and the customer dismisses the success screen.
+   * Rows show "Payment in progress" briefly, then flip to Paid without another click.
+   */
+  const beginInvoiceSettlement = useCallback(
+    (invoiceIds = []) => {
+      const ids = new Set(invoiceIds);
+      if (ids.size === 0) return [];
+
+      const settling = invoices.filter(
+        (invoice) => ids.has(invoice.id) && SETTLEABLE_STATUSES.has(invoice.status),
+      );
+      if (settling.length === 0) return [];
+
+      const settlingIds = new Set(settling.map((invoice) => invoice.id));
+
+      setInvoices((previous) =>
+        previous.map((invoice) =>
+          settlingIds.has(invoice.id)
+            ? { ...invoice, status: INVOICE_STATUS_PAYMENT_IN_PROGRESS }
+            : invoice,
+        ),
+      );
+
+      window.setTimeout(() => {
+        setInvoices((previous) => {
+          const paidAt = new Date().toISOString();
+          return previous.map((invoice) =>
+            settlingIds.has(invoice.id) && invoice.status === INVOICE_STATUS_PAYMENT_IN_PROGRESS
+              ? { ...invoice, status: 'Paid', paidAt }
+              : invoice,
+          );
+        });
+      }, INVOICE_PAYMENT_SETTLEMENT_MS);
+
+      return settling;
+    },
+    [invoices],
+  );
+
+  const value = useMemo(
+    () => ({ invoices, markInvoicesPaid, beginInvoiceSettlement }),
+    [invoices, markInvoicesPaid, beginInvoiceSettlement],
+  );
 
   return <InvoicesContext.Provider value={value}>{children}</InvoicesContext.Provider>;
 }

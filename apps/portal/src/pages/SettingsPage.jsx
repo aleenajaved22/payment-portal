@@ -8,6 +8,7 @@ import { PaymentMethodsPanel } from '../components/settings/PaymentMethodsPanel'
 import { SettingsProfilePanel } from '../components/settings/SettingsProfilePanel';
 import { SETTINGS_NAV_ITEMS, SettingsSideNav } from '../components/settings/SettingsSideNav';
 import { useAuth } from '../auth/AuthContext';
+import { usePortalView } from '../context/PortalViewContext';
 
 const AVATAR_DEFAULT =
   'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=128&h=128&fit=crop&crop=face';
@@ -38,6 +39,13 @@ export function SettingsPage() {
   const isProfileTab = activeTab === SETTINGS_NAV_ITEMS[0].value;
 
   const { session, updateSessionProfile } = useAuth();
+  const { isAdmin } = usePortalView();
+
+  useEffect(() => {
+    if (isAdmin && location.pathname.startsWith('/settings/payment-methods')) {
+      navigate('/settings', { replace: true });
+    }
+  }, [isAdmin, location.pathname, navigate]);
   const avatarObjectUrlRef = useRef(null);
   const derived = useMemo(() => splitDisplayName(session?.name), [session?.name]);
 

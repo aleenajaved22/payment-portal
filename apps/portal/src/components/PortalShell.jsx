@@ -1,22 +1,42 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { usePortalView } from '../context/PortalViewContext';
 import { SignalLogo } from './SignalLogo';
 import { UserAccountMenu } from './UserAccountMenu';
 import { Tab, Tabs } from './design-system';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', value: 'dashboard', path: '/dashboard' },
-  { label: 'Reports', value: 'reports', path: '/reports' },
-  { label: 'Payments', value: 'invoice-payment', path: '/invoice-payment' },
-  { label: 'Customer Management', value: 'user-management', path: '/users' },
+  { label: 'Dashboard', value: 'dashboard', path: '/dashboard', adminOnly: false },
+  { label: 'Reports', value: 'reports', path: '/reports', adminOnly: false },
+  { label: 'Payments', value: 'invoice-payment', path: '/invoice-payment', adminOnly: false },
+  { label: 'Customer Management', value: 'user-management', path: '/users', adminOnly: true },
+];
+
+const VIEW_ROLES = [
+  { id: 'admin', label: 'Admin' },
+  { id: 'customer', label: 'Customer' },
 ];
 
 /** `activeNav` matches a top tab value, or `false` when the page is not in the main nav. */
 export function PortalShell({ activeNav = 'reports', banner, mainSx, children }) {
   const theme = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { role, isAdmin, setRole } = usePortalView();
+  const navItems = NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly);
+  const tabValue = navItems.some((item) => item.value === activeNav) ? activeNav : false;
+
+  useEffect(() => {
+    if (!isAdmin && location.pathname.startsWith('/users')) {
+      navigate('/dashboard', { replace: true });
+    }
+    if (isAdmin && location.pathname.startsWith('/settings/payment-methods')) {
+      navigate('/settings', { replace: true });
+    }
+  }, [isAdmin, location.pathname, navigate]);
 
   return (
     <Box sx={{ minHeight: '100vh', m: 0, backgroundColor: theme.palette.surfaceWhite }}>
@@ -62,13 +82,13 @@ export function PortalShell({ activeNav = 'reports', banner, mainSx, children })
             }}
           >
             <Tabs
-              value={activeNav === false ? false : activeNav}
+              value={tabValue}
               // Scrollable so a fourth destination, or a longer label in
               // translation, slides rather than spilling off the phone.
               variant="scrollable"
               scrollButtons={false}
               onChange={(_, value) => {
-                const item = NAV_ITEMS.find((nav) => nav.value === value);
+                const item = navItems.find((nav) => nav.value === value);
                 if (item) navigate(item.path);
               }}
               sx={{
@@ -93,7 +113,7 @@ export function PortalShell({ activeNav = 'reports', banner, mainSx, children })
                 },
               }}
             >
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <Tab key={item.value} label={item.label} value={item.value} disableRipple />
               ))}
             </Tabs>
@@ -118,6 +138,57 @@ export function PortalShell({ activeNav = 'reports', banner, mainSx, children })
         }}
       >
         {children}
+      </Box>
+
+      <Box
+        role="group"
+        aria-label="View as"
+        sx={{
+          position: 'fixed',
+          right: 20,
+          bottom: 20,
+          zIndex: theme.zIndex.speedDial,
+          display: 'flex',
+          p: '3px',
+          borderRadius: '10px',
+          border: `1px solid ${theme.palette.borderSubtle1}`,
+          backgroundColor: theme.palette.surfaceWhite,
+          boxShadow: '0px 4px 12px -2px rgba(16, 24, 40, 0.12), 0px 1px 2px 0px rgba(16, 24, 40, 0.06)',
+        }}
+      >
+        {VIEW_ROLES.map((option) => {
+          const selected = role === option.id;
+          return (
+            <Box
+              key={option.id}
+              component="button"
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setRole(option.id)}
+              sx={{
+                height: 32,
+                px: 1.5,
+                border: 0,
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: 13,
+                fontWeight: 500,
+                color: selected ? theme.palette.textBrand : theme.palette.textSecondary2,
+                backgroundColor: selected ? theme.palette.surfaceBrandSubtle : 'transparent',
+                '&:hover': {
+                  color: selected ? theme.palette.textBrand : theme.palette.textPrimary,
+                },
+                '&:focus-visible': {
+                  outline: `2px solid ${theme.palette.textBrandOnSubtle}`,
+                  outlineOffset: 1,
+                },
+              }}
+            >
+              {option.label}
+            </Box>
+          );
+        })}
       </Box>
     </Box>
   );

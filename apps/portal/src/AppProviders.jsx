@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { InvoicesProvider } from './context/InvoicesContext';
 import { PaymentMethodsProvider } from './context/PaymentMethodsContext';
 import { ReportsProvider } from './context/ReportsContext';
+import { PortalViewProvider } from './context/PortalViewContext';
 import { TeamProvider } from './context/TeamContext';
 
 const INTER_FONT = '"Inter", sans-serif';
@@ -46,7 +47,9 @@ export function AppProviders({ children }) {
         <PaymentMethodsProvider>
           <InvoicesProvider>
             <ReportsProvider>
-              <TeamProvider>{children}</TeamProvider>
+              <TeamProvider>
+                <PortalViewProvider>{children}</PortalViewProvider>
+              </TeamProvider>
             </ReportsProvider>
           </InvoicesProvider>
         </PaymentMethodsProvider>

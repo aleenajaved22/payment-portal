@@ -111,7 +111,7 @@ export function ReportsTable({
                 onClick={() => onSort('site')}
                 sx={sortLabelSx}
               >
-                Site
+                Property
               </TableSortLabel>
             </TableCell>
             <TableCell sx={{ ...headerCellSx, width: '16%' }} sortDirection={sortField === 'company' ? sortDirection : false}>

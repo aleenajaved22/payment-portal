@@ -59,9 +59,28 @@ export function formatFilterUsageWindow(window = getFilterUsageWindow()) {
   return `${month(window.start)} – ${month(window.end)}`;
 }
 
+function mergeSelectedSites(siteNames) {
+  const totals = new Map();
+  for (const name of siteNames) {
+    for (const row of USAGE_BY_SITE[name] ?? []) {
+      totals.set(row.size, (totals.get(row.size) ?? 0) + row.count);
+    }
+  }
+  return [...totals.entries()].map(([size, count]) => ({ size, count }));
+}
+
+function usageRowsForScope(site) {
+  if (Array.isArray(site)) {
+    if (site.length === 0) return mergeAllSites();
+    if (site.length === 1) return USAGE_BY_SITE[site[0]] ?? [];
+    return mergeSelectedSites(site);
+  }
+  return site ? USAGE_BY_SITE[site] ?? [] : mergeAllSites();
+}
+
 /** Largest size first, with each one's share of the total. */
 export function getFilterMix(site) {
-  const rows = site ? USAGE_BY_SITE[site] ?? [] : mergeAllSites();
+  const rows = usageRowsForScope(site);
   const total = rows.reduce((sum, row) => sum + row.count, 0);
 
   return {

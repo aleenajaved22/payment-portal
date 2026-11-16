@@ -4,14 +4,11 @@ import { useTheme } from '@mui/material/styles';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { FilterSelect } from './FilterSelect';
+import { FilterMultiSelect } from './FilterMultiSelect';
 import { ToolbarDateRangeField } from './ToolbarDateRangeField';
 import { Button, Search } from './design-system';
 import { toolbarSearchFieldSx, toolbarSearchIconSx } from './toolbarSearchFieldSx';
-import {
-  invoiceSiteFilterOptions,
-  invoiceStatusFilterOptionDescriptions,
-  invoiceStatusFilterOptions,
-} from '../data/mockInvoices';
+import { invoiceSiteFilterOptions, invoiceStatusFilterOptions } from '../data/mockInvoices';
 import { weekFilterOptions } from '../data/mockReports';
 
 const SEARCH_PLACEHOLDER = 'Search by invoice no.';
@@ -28,6 +25,7 @@ export function InvoicesToolbar({
   dateRangeLabel,
   dateRange,
   showPayNow = false,
+  allowPayNow = true,
   onPayNow,
 }) {
   const theme = useTheme();
@@ -63,20 +61,19 @@ export function InvoicesToolbar({
         />
 
         <Stack direction="row" spacing={0.5} flexWrap="wrap" alignItems="center" sx={{ flexShrink: 0 }}>
-          <FilterSelect
-            label="Sites"
+          <FilterMultiSelect
+            label="Properties"
             value={site}
             onChange={onSiteChange}
             options={invoiceSiteFilterOptions}
             searchable
-            searchPlaceholder="Search sites"
+            searchPlaceholder="Search properties"
           />
           <FilterSelect
             label="Status"
             value={status}
             onChange={onStatusChange}
             options={invoiceStatusFilterOptions}
-            optionDescriptions={invoiceStatusFilterOptionDescriptions}
             clearFirstOption={false}
           />
           <FilterSelect
@@ -90,19 +87,20 @@ export function InvoicesToolbar({
       </Stack>
 
       <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
-        {/* Always present, but inert until the customer selects invoices to pay. */}
-        <Button
-          variant="primary"
-          onClick={onPayNow}
-          disabled={!showPayNow}
-          endIcon={<ArrowForwardIcon sx={{ fontSize: 18 }} />}
-          sx={{
-            minWidth: 105,
-            '& .MuiButton-endIcon': { ml: 0.75 },
-          }}
-        >
-          Pay Now
-        </Button>
+        {allowPayNow ? (
+          <Button
+            variant="primary"
+            onClick={onPayNow}
+            disabled={!showPayNow}
+            endIcon={<ArrowForwardIcon sx={{ fontSize: 18 }} />}
+            sx={{
+              minWidth: 105,
+              '& .MuiButton-endIcon': { ml: 0.75 },
+            }}
+          >
+            Pay Now
+          </Button>
+        ) : null}
 
         <ToolbarDateRangeField
           displayValue={dateRangeLabel}

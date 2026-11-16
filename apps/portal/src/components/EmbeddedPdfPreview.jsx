@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { resolvePdfUrl } from '../lib/resolvePdfUrl';
 
 /** Native browser PDF viewer — reliable on Safari/WebKit and Firefox. */
-export function EmbeddedPdfPreview({ pdfUrl, title, loadingLabel = 'Loading document…' }) {
+export function EmbeddedPdfPreview({ pdfUrl, title, loadingLabel = 'Loading document…', height }) {
   const theme = useTheme();
   const [loading, setLoading] = useState(true);
 
@@ -28,7 +28,7 @@ export function EmbeddedPdfPreview({ pdfUrl, title, loadingLabel = 'Loading docu
     return null;
   }
 
-  const viewerHeight = 'calc(100dvh - 72px)';
+  const viewerHeight = height ?? 'calc(100dvh - 72px)';
 
   return (
     <Box

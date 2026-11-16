@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PortalShell } from '../components/PortalShell';
-import { FilterSelect } from '../components/FilterSelect';
+import { FilterMultiSelect } from '../components/FilterMultiSelect';
 import { DemoControls } from '../components/DemoControls';
 import { PaymentConfirmationToast } from '../components/PaymentConfirmationToast';
 import { PaymentMethodModal } from '../components/PaymentMethodModal';
@@ -15,6 +15,7 @@ import { PaymentMethodPanel } from '../components/dashboard/PaymentMethodPanel';
 import { OutstandingPanel } from '../components/dashboard/OutstandingPanel';
 import { ReportsPanel } from '../components/dashboard/ReportsPanel';
 import { useAuth } from '../auth/AuthContext';
+import { usePortalView } from '../context/PortalViewContext';
 import { useInvoices } from '../context/InvoicesContext';
 import { usePaymentMethods } from '../context/PaymentMethodsContext';
 import { useReports } from '../context/ReportsContext';
@@ -44,11 +45,14 @@ export function DashboardPage() {
   const theme = useTheme();
   const navigate = useNavigate();
   const { session } = useAuth();
+  const { isAdmin } = usePortalView();
+  const canPay = !isAdmin;
+  const canManagePaymentMethods = !isAdmin;
   const { defaultMethod, defaultMethodId, methods, setDefaultPaymentMethod, payAtCheckout, syncFromStorage } =
     usePaymentMethods();
-  const { invoices: allInvoices, markInvoicesPaid } = useInvoices();
+  const { invoices: allInvoices, beginInvoiceSettlement } = useInvoices();
   const { reports: allReports, newCount: unreadReports } = useReports();
-  const [site, setSite] = useState('');
+  const [site, setSite] = useState([]);
   /* Demo-only: lets whoever is presenting flip the Outstanding panel to its
      empty state on demand, without needing to clear real invoice data. The
      control for it lives in [DemoControls], out of the product's own chrome. */
@@ -58,18 +62,20 @@ export function DashboardPage() {
   /** Survives the dialog closing, which is the point of it. */
   const [lastPayment, setLastPayment] = useState(null);
 
-  const subscription = useMemo(() => (site ? getSubscription(site) : null), [site]);
+  const scopedSite = site.length === 1 ? site[0] : null;
+
+  const subscription = useMemo(() => (scopedSite ? getSubscription(scopedSite) : null), [scopedSite]);
   const contractSummary = useMemo(
-    () => (site && subscription ? getContractSummary(site, subscription) : null),
-    [site, subscription],
+    () => (scopedSite && subscription ? getContractSummary(scopedSite, subscription) : null),
+    [scopedSite, subscription],
   );
 
   const scopedInvoices = useMemo(
-    () => (site ? allInvoices.filter((invoice) => invoice.site === site) : allInvoices),
+    () => (site.length > 0 ? allInvoices.filter((invoice) => site.includes(invoice.site)) : allInvoices),
     [allInvoices, site],
   );
   const scopedReports = useMemo(
-    () => (site ? allReports.filter((report) => report.site === site) : allReports),
+    () => (site.length > 0 ? allReports.filter((report) => site.includes(report.site)) : allReports),
     [allReports, site],
   );
 
@@ -85,7 +91,8 @@ export function DashboardPage() {
   const recentReports = useMemo(() => getRecentReports(scopedReports, 1), [scopedReports]);
   /* Scoped like everything else on this dashboard: with a site selected the
      count must describe that site, not the estate. */
-  const newReports = site ? scopedReports.filter((report) => report.isNew).length : unreadReports;
+  const newReports =
+    site.length > 0 ? scopedReports.filter((report) => report.isNew).length : unreadReports;
 
   const firstName = (session?.name ?? 'there').split(' ')[0];
   const goToPayments = () => navigate('/invoice-payment');
@@ -99,7 +106,7 @@ export function DashboardPage() {
    *  list — the dashboard already told them what's owed, so tapping Pay
    *  shouldn't be a detour back through the table to find it again. */
   const beginPayment = (invoices) => {
-    if (!invoices.length) return;
+    if (isAdmin || !invoices.length) return;
     syncFromStorage();
     /* Clear the last confirmation as the next payment starts. It was only ever
        cleared on dismissal, so opening checkout again and cancelling brought
@@ -144,24 +151,24 @@ export function DashboardPage() {
               backgroundColor: theme.palette.surfaceWhite,
             }}
           >
-            <FilterSelect
-              label="All sites"
+            <FilterMultiSelect
+              label="Properties"
               value={site}
               onChange={setSite}
               options={invoiceSiteFilterOptions}
               searchable
-              searchPlaceholder="Search sites"
+              searchPlaceholder="Search properties"
             />
           </Box>
         </Box>
       </Box>
 
-      {site && subscription ? (
+      {scopedSite && subscription ? (
         <PlanCard
           subscription={subscription}
           contractSummary={contractSummary}
           paymentMethod={defaultMethod?.subtitle}
-          onManage={() => navigate('/settings/payment-methods')}
+          onManage={canManagePaymentMethods ? () => navigate('/settings/payment-methods') : undefined}
         />
       ) : null}
 
@@ -175,8 +182,8 @@ export function DashboardPage() {
           site={site}
           lastPayment={lastSettlement}
           onViewAll={goToPayments}
-          onPay={(invoice) => beginPayment([invoice])}
-          onPayAll={payAllOutstanding}
+          onPay={canPay ? (invoice) => beginPayment([invoice]) : undefined}
+          onPayAll={canPay ? payAllOutstanding : undefined}
           onGoToPayments={goToPayments}
         />
 
@@ -193,7 +200,8 @@ export function DashboardPage() {
             method={defaultMethod}
             methods={methods}
             onSelectMethod={setDefaultPaymentMethod}
-            onManage={() => navigate('/settings/payment-methods')}
+            allowManage={canManagePaymentMethods}
+            onManage={canManagePaymentMethods ? () => navigate('/settings/payment-methods') : undefined}
             sx={{ flex: '0 0 auto', borderBottom: `1px solid ${theme.palette.borderSubtle1}` }}
           />
           <FilterMixPanel
@@ -223,18 +231,20 @@ export function DashboardPage() {
         defaultMethodId={defaultMethodId}
         onPayNow={(payload) => {
           payAtCheckout(payload);
-          /* Settling happens the moment the charge is authorised, not when the
-             dialog is dismissed: the numbers behind the success screen should
-             already be right if the customer closes it early. */
-          const settled = markInvoicesPaid(invoicesForPayment.map((invoice) => invoice.id));
-          if (settled.length) {
+        }}
+        onPaymentComplete={({ invoiceIds } = {}) => {
+          const ids = invoiceIds?.length
+            ? invoiceIds
+            : invoicesForPayment.map((invoice) => invoice.id);
+          const settling = beginInvoiceSettlement(ids);
+          if (settling.length) {
             setLastPayment({
-              amountLabel: formatInvoiceTotal(sumInvoiceAmounts(settled)),
-              invoiceCount: settled.length,
+              amountLabel: formatInvoiceTotal(sumInvoiceAmounts(settling)),
+              invoiceCount: settling.length,
             });
           }
+          setPayModalOpen(false);
         }}
-        onPaymentComplete={() => setPayModalOpen(false)}
       />
 
       <DemoControls

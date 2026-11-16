@@ -38,6 +38,12 @@ const BOARD_SECTIONS = [
     badgeColor: semantic.status.onSubtle.warning,
   },
   {
+    status: 'Payment in progress',
+    title: 'PAYMENT IN PROGRESS',
+    badgeBg: semantic.surface.greySubtle,
+    badgeColor: semantic.text.secondary2,
+  },
+  {
     status: 'Paid',
     title: 'PAID',
     badgeBg: INVOICE_PAID_HALO,
@@ -70,7 +76,8 @@ function LabeledField({ label, value, size = 'md', valueSx = {} }) {
 
 function InvoiceBoardRow({ invoice, selected, onToggle, onOpen, showDivider = true }) {
   const theme = useTheme();
-  const isSelectable = invoice.status !== 'Paid';
+  const isInProgress = invoice.status === 'Payment in progress';
+  const isSelectable = invoice.status !== 'Paid' && !isInProgress;
   const isPaid = invoice.status === 'Paid';
   const isPaymentFailed = invoice.status === 'Payment Failed';
   const isClickable =
@@ -131,7 +138,7 @@ function InvoiceBoardRow({ invoice, selected, onToggle, onOpen, showDivider = tr
         spacing={2}
         sx={{ flexShrink: 0, display: { xs: 'none', md: 'flex' } }}
       >
-        <LabeledField label="Site" value={invoice.site} />
+        <LabeledField label="Property" value={invoice.site} />
         <Box sx={{ minWidth: 160, maxWidth: 200 }}>
           <ContractChip label={invoice.contract} />
         </Box>
@@ -162,7 +169,7 @@ function InvoiceBoardRow({ invoice, selected, onToggle, onOpen, showDivider = tr
       ) : null}
 
       <Stack spacing={0.25} sx={{ display: { xs: 'flex', md: 'none' }, flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
-        <LabeledField label="Site" value={invoice.site} size="sm" />
+        <LabeledField label="Property" value={invoice.site} size="sm" />
         <LabeledField
           label="Due Date"
           value={formatInvoiceDueDate(invoice.dueDate)}
@@ -267,7 +274,13 @@ export function InvoiceBoardList({ invoices, selectedIds, onToggleRow, onViewInv
   const theme = useTheme();
 
   const byStatus = useMemo(() => {
-    const map = { 'Payment Failed': [], Overdue: [], Pending: [], Paid: [] };
+    const map = {
+      'Payment Failed': [],
+      Overdue: [],
+      Pending: [],
+      'Payment in progress': [],
+      Paid: [],
+    };
     invoices.forEach((invoice) => {
       if (map[invoice.status]) map[invoice.status].push(invoice);
     });

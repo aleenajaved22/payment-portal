@@ -43,7 +43,8 @@ export function DemoControls({ items = [] }) {
         sx={{
           position: 'fixed',
           right: 20,
-          bottom: 20,
+          /* The view switcher owns the corner. Sit above it. */
+          bottom: 76,
           zIndex: (t) => t.zIndex.speedDial,
           width: 38,
           height: 38,

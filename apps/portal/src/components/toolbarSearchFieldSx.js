@@ -106,6 +106,7 @@ export function toolbarDateRangeFieldSx(theme, _displayValue = '') {
       width: { xs: '100%', md: 'fit-content' },
       minWidth: '0 !important',
       maxWidth: '100%',
+      cursor: 'pointer',
       paddingLeft: `${TOOLBAR_DATE_RANGE_PAD_X}px !important`,
       paddingRight: `${TOOLBAR_DATE_RANGE_PAD_X}px !important`,
       '&.MuiInputBase-adornedEnd, &.MuiInputBase-adornedStart, &.Mui-readOnly': {
@@ -136,6 +137,7 @@ export function toolbarDateRangeFieldSx(theme, _displayValue = '') {
       color: `${theme.palette.textPrimary} !important`,
       WebkitTextFillColor: `${theme.palette.textPrimary} !important`,
       flex: '0 1 auto',
+      cursor: 'pointer',
     },
     '& .MuiOutlinedInput-notchedOutline': {
       borderColor: theme.palette.borderSubtle1,

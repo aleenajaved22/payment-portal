@@ -15,7 +15,7 @@ const ICON_SIZE = 18;
 const TEXT_ICON_GAP = 6;
 const HORIZONTAL_PADDING = 12;
 
-/** Toolbar filters — matches Sites resting label (14 / 500 / 20). */
+/** Toolbar filters — matches Properties resting label (14 / 500 / 20). */
 export const filterDisplayTextSx = {
   fontSize: 14,
   fontWeight: 500,

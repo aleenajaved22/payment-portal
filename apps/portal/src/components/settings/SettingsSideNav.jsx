@@ -4,10 +4,17 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
+import { usePortalView } from '../../context/PortalViewContext';
 
 export const SETTINGS_NAV_ITEMS = [
   { value: 'profile', label: 'Profile Settings', path: '/settings', Icon: PersonOutlinedIcon },
-  { value: 'payment-methods', label: 'Payment Methods', path: '/settings/payment-methods', Icon: CreditCardOutlinedIcon },
+  {
+    value: 'payment-methods',
+    label: 'Payment Methods',
+    path: '/settings/payment-methods',
+    Icon: CreditCardOutlinedIcon,
+    hideForAdmin: true,
+  },
 ];
 
 const NAV_WIDTH = 220;
@@ -48,6 +55,9 @@ function NavItem({ item, selected, onSelect }) {
 }
 
 export function SettingsSideNav({ activeValue, onSelect }) {
+  const { isAdmin } = usePortalView();
+  const items = SETTINGS_NAV_ITEMS.filter((item) => !isAdmin || !item.hideForAdmin);
+
   return (
     <Box
       component="nav"
@@ -58,7 +68,7 @@ export function SettingsSideNav({ activeValue, onSelect }) {
       }}
     >
       <Stack spacing={0.5} sx={{ width: '100%' }}>
-        {SETTINGS_NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <NavItem key={item.value} item={item} selected={activeValue === item.value} onSelect={onSelect} />
         ))}
       </Stack>

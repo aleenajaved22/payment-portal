@@ -6,10 +6,7 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { primitive } from '@signal/design-tokens/colors';
 import { Button, Dialog } from './design-system';
 
-/**
- * Shown when someone turns off a teammate's access toggle — matches the CBX
- * "Inactivate User" modal: warning icon, explicit consequence, blue confirm.
- */
+/** Shown when someone turns off a teammate's access toggle. */
 export function InactivateUserDialog({ open, userName, onClose, onConfirm }) {
   const theme = useTheme();
 
@@ -56,7 +53,7 @@ export function InactivateUserDialog({ open, userName, onClose, onConfirm }) {
                 color: theme.palette.textPrimary,
               }}
             >
-              Inactivate User
+              Deactivate User
             </Typography>
             <Typography
               sx={{
@@ -68,8 +65,8 @@ export function InactivateUserDialog({ open, userName, onClose, onConfirm }) {
               }}
             >
               {userName
-                ? `Are you sure you want to inactivate ${userName}? Inactivating this user will remove their access to the customer portal.`
-                : 'Are you sure you want to inactivate this user? Inactivating this user will remove their access to the customer portal.'}
+                ? `Are you sure you want to deactivate ${userName}? Deactivating this user will remove their access to the customer portal.`
+                : 'Are you sure you want to deactivate this user? Deactivating this user will remove their access to the customer portal.'}
             </Typography>
           </Box>
         </Stack>
@@ -78,19 +75,8 @@ export function InactivateUserDialog({ open, userName, onClose, onConfirm }) {
           <Button variant="secondaryGrey" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            onClick={onConfirm}
-            sx={{
-              backgroundColor: primitive.blue[500],
-              borderColor: primitive.blue[500],
-              '&:hover': {
-                backgroundColor: primitive.blue[700],
-                borderColor: primitive.blue[700],
-              },
-            }}
-          >
-            Inactivate User
+          <Button variant="primary" onClick={onConfirm}>
+            Deactivate User
           </Button>
         </Stack>
       </Stack>

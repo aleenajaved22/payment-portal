@@ -3,12 +3,13 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
+import { primitive, semantic } from '@signal/design-tokens/colors';
 import CloseIcon from '@mui/icons-material/Close';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatInvoiceTotal, formatMMDDYY, sumInvoiceAmounts } from '../data/mockInvoices';
-import { Button, Dialog } from './design-system';
+import { Button, Chip, Dialog } from './design-system';
 import { NEW_METHOD_VALUE } from './CheckoutSavedMethods';
 import { PayInvoicesFormPanel } from './PayInvoicesFormPanel';
 import { PAYMENT_METHODS } from './payment-method-logos';
@@ -47,6 +48,40 @@ import { GENERIC_DECLINE, authorizePayment, validatePaymentForm } from '../data/
  */
 
 const PROCESSING_MS = 1600;
+
+function payModeChipSx(payMode) {
+  const autoPay = payMode === 'Auto Pay';
+  const color = autoPay ? primitive.blue[700] : semantic.border.purple;
+  const border = autoPay ? primitive.blue[300] : semantic.border.purple;
+
+  return {
+    height: 20,
+    flexShrink: 0,
+    width: 'max-content',
+    maxWidth: 'none',
+    px: '8px !important',
+    py: '0 !important',
+    textTransform: 'none',
+    backgroundColor: `${semantic.surface.white} !important`,
+    color: `${color} !important`,
+    border: `1px solid ${border}`,
+    fontSize: 11,
+    fontWeight: 500,
+    lineHeight: '16px',
+    borderRadius: '100px',
+    '& .MuiChip-label': {
+      px: '0 !important',
+      py: 0,
+      fontSize: 11,
+      fontWeight: 500,
+      lineHeight: '16px',
+      textTransform: 'none',
+      whiteSpace: 'nowrap',
+      overflow: 'visible',
+      color: `${color} !important`,
+    },
+  };
+}
 
 export function PaymentMethodModal({
   open,
@@ -129,7 +164,7 @@ export function PaymentMethodModal({
     : getPaymentMethodShortLabel({ typeId: selectedId, details: buildDetailsFromForm(selectedId, formValues) });
 
   const finishAndClose = () => {
-    onPaymentComplete?.();
+    onPaymentComplete?.({ invoiceIds: invoices.map((invoice) => invoice.id) });
     onClose();
   };
 
@@ -435,9 +470,25 @@ export function PaymentMethodModal({
                         <Typography sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textPrimary }}>
                           {invoice.invoiceNumber}
                         </Typography>
-                        <Typography sx={{ fontSize: 12, color: theme.palette.textSecondary2 }} noWrap>
-                          {invoice.site}
-                        </Typography>
+                        <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
+                          <Typography
+                            noWrap
+                            sx={{ fontSize: 12, lineHeight: '20px', color: theme.palette.textSecondary2, minWidth: 0 }}
+                          >
+                            {invoice.site}
+                          </Typography>
+                          <Typography
+                            aria-hidden
+                            sx={{ fontSize: 12, lineHeight: '20px', color: theme.palette.textSecondary3, flexShrink: 0 }}
+                          >
+                            ·
+                          </Typography>
+                          <Chip
+                            label={invoice.payMode ?? 'Manual'}
+                            size="small"
+                            sx={payModeChipSx(invoice.payMode)}
+                          />
+                        </Stack>
                       </Box>
                       <Typography sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textPrimary, flexShrink: 0 }}>
                         {invoice.amount}

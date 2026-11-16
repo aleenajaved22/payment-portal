@@ -12,6 +12,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { usePortalView } from '../context/PortalViewContext';
 
 const AVATAR_SRC =
   'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&fit=crop&crop=face';
@@ -64,10 +65,11 @@ export function UserAccountMenu() {
   const theme = useTheme();
   const navigate = useNavigate();
   const { session, logout } = useAuth();
+  const { isAdmin } = usePortalView();
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
   const displayName = session?.name || 'User';
-  const roleLabel = 'Admin';
+  const roleLabel = isAdmin ? 'Admin' : 'Customer';
 
   const close = () => setAnchorEl(null);
 
@@ -84,17 +86,19 @@ export function UserAccountMenu() {
         aria-expanded={open ? 'true' : undefined}
       >
         <Avatar sx={{ width: 32, height: 32 }} alt={displayName} src={AVATAR_SRC} />
-        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-          <Stack direction="row" alignItems="center" spacing={0.25}>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.textPrimary, lineHeight: 1.2 }}>
-              {displayName}
+        {isAdmin ? (
+          <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+            <Stack direction="row" alignItems="center" spacing={0.25}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.textPrimary, lineHeight: 1.2 }}>
+                {displayName}
+              </Typography>
+              <KeyboardArrowDownIcon sx={{ color: theme.palette.textSecondary2, fontSize: 18 }} />
+            </Stack>
+            <Typography variant="caption" sx={{ color: theme.palette.textSecondary3, display: 'block', mt: -0.25 }}>
+              {roleLabel}
             </Typography>
-            <KeyboardArrowDownIcon sx={{ color: theme.palette.textSecondary2, fontSize: 18 }} />
-          </Stack>
-          <Typography variant="caption" sx={{ color: theme.palette.textSecondary3, display: 'block', mt: -0.25 }}>
-            Admin
-          </Typography>
-        </Box>
+          </Box>
+        ) : null}
       </Stack>
 
       <Menu

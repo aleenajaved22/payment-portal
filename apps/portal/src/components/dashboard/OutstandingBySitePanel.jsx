@@ -64,7 +64,7 @@ export function OutstandingBySitePanel({ sites, total, overdue = 0, pending = 0,
   return (
     <GridCell flex={flex} last={last}>
       <CardHeading
-        title="Outstanding by site"
+        title="Outstanding by property"
         action={hasOutstanding ? <BarLegend items={legendItems} /> : null}
       />
 
@@ -73,7 +73,7 @@ export function OutstandingBySitePanel({ sites, total, overdue = 0, pending = 0,
           <Typography sx={{ fontSize: 14, fontWeight: 600, color: theme.palette.textPrimary }}>
             Nothing outstanding
           </Typography>
-          <Typography sx={{ fontSize: 13, color: theme.palette.textSecondary3 }}>Every site is paid up.</Typography>
+          <Typography sx={{ fontSize: 13, color: theme.palette.textSecondary3 }}>Every property is paid up.</Typography>
         </Stack>
       ) : (
         <>

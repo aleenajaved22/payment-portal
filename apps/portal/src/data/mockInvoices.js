@@ -273,9 +273,14 @@ const mockInvoiceRows = [
   },
 ];
 
+/** Checkout receipt chip: how the invoice is collected. */
+const AUTO_PAY_INVOICE_IDS = new Set(['2', '4', '5', '8', '11', '13']);
+
 export const mockInvoices = mockInvoiceRows.map((invoice) => ({
   ...invoice,
   company: invoiceCompanyBySite[invoice.site] ?? '—',
+  payMode: AUTO_PAY_INVOICE_IDS.has(invoice.id) ? 'Auto Pay' : 'Manual',
+  billingFrequency: Number(invoice.id) % 2 === 1 ? 'Recurring' : 'At Service',
 }));
 
 export function getUniqueInvoiceSites(invoices = mockInvoices) {
@@ -290,7 +295,11 @@ export function getUniqueInvoiceSites(invoices = mockInvoices) {
   return sites;
 }
 
-export const invoiceSiteFilterOptions = ['All sites', ...getUniqueInvoiceSites()];
+export const invoiceSiteFilterOptions = ['All properties', ...getUniqueInvoiceSites()];
+export const INVOICE_STATUS_PAYMENT_IN_PROGRESS = 'Payment in progress';
+/** After Done on checkout, rows show in progress briefly before settling to Paid. */
+export const INVOICE_PAYMENT_SETTLEMENT_MS = 10_000;
+
 export const ALL_STATUS_FILTER = 'All Status';
 
 export const invoiceStatusFilterOptions = [
@@ -300,12 +309,6 @@ export const invoiceStatusFilterOptions = [
   'Overdue',
   'Payment Failed',
 ];
-
-/** Shown under the status in the filter menu (e.g. failure reason). */
-export const invoiceStatusFilterOptionDescriptions = {
-  'Payment Failed':
-    mockInvoices.find((invoice) => invoice.status === 'Payment Failed')?.paymentFailureReason ?? '',
-};
 
 export function isAllStatusesFilter(status) {
   return !status || status === ALL_STATUS_FILTER || status === 'All statuses';
@@ -327,8 +330,14 @@ export function getOverdueInvoices(invoices = mockInvoices) {
 export function getUnpaidInvoices(invoices = mockInvoices) {
   return invoices.filter(
     (invoice) =>
-      invoice.status === 'Pending' || invoice.status === 'Overdue' || invoice.status === 'Payment Failed',
+      invoice.status === 'Pending' ||
+      invoice.status === 'Overdue' ||
+      invoice.status === 'Payment Failed',
   );
+}
+
+export function isInvoicePaidOrSettling(status) {
+  return status === 'Paid' || status === INVOICE_STATUS_PAYMENT_IN_PROGRESS;
 }
 
 export function getBillToForSite(site) {

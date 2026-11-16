@@ -28,7 +28,7 @@ export function ReportsPage() {
   const { reports, markReportRead } = useReports();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [site, setSite] = useState('');
+  const [site, setSite] = useState([]);
   const [reportType, setReportType] = useState('');
   const [week, setWeek] = useState('This Week');
   const [page, setPage] = useState(0);
@@ -75,8 +75,8 @@ export function ReportsPage() {
       );
     }
 
-    if (site) {
-      rows = rows.filter((report) => report.site === site);
+    if (site.length > 0) {
+      rows = rows.filter((report) => site.includes(report.site));
     }
 
     if (reportType) {

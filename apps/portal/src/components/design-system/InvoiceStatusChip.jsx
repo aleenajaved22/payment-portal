@@ -91,7 +91,7 @@ function paymentFailedLabel(status, dot, failureReason) {
   );
 }
 
-export function InvoiceStatusChip({ status, failureReason }) {
+export function InvoiceStatusChip({ status, failureReason, label: labelOverride }) {
   const colors = INVOICE_STATUS_COLORS[status];
   const showFailureInfo = status === 'Payment Failed' && Boolean(failureReason);
 
@@ -112,7 +112,7 @@ export function InvoiceStatusChip({ status, failureReason }) {
     };
     const label = showFailureInfo
       ? paymentFailedLabel(status, colors.dot, failureReason)
-      : status;
+      : labelOverride ?? status;
 
     return <Chip label={label} size="small" sx={chipSx} />;
   }

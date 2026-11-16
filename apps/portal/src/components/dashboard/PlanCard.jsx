@@ -128,9 +128,11 @@ function RightHeader({ title, onManage }) {
       <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: '20px', color: theme.palette.textPrimary }}>
         {title}
       </Typography>
-      <Button variant="tertiaryGrey" size="small" onClick={onManage} sx={{ color: theme.palette.textBrand }}>
-        Manage plan
-      </Button>
+      {onManage ? (
+        <Button variant="tertiaryGrey" size="small" onClick={onManage} sx={{ color: theme.palette.textBrand }}>
+          Manage plan
+        </Button>
+      ) : null}
     </Stack>
   );
 }

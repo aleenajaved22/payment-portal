@@ -1,4 +1,65 @@
 import { formatMMDDYY } from './mockInvoices';
+import {
+  INVOICE_OVERDUE_HALO,
+  INVOICE_OVERDUE_ORANGE,
+  INVOICE_PENDING_DOT,
+  INVOICE_PENDING_HALO,
+  STATUS_PAID_GREEN,
+  STATUS_PAID_HALO,
+} from './invoiceStatusColors';
+
+/** Demo invites older than this read as Expired in the table. */
+const INVITE_EXPIRY_DAYS = 14;
+
+export const USER_INVITATION_STATUSES = ['accepted', 'pending', 'cancelled', 'expired'];
+
+export const USER_INVITATION_STATUS_COLORS = {
+  accepted: { label: 'Accepted', dot: STATUS_PAID_GREEN, halo: STATUS_PAID_HALO },
+  pending: { label: 'Pending', dot: INVOICE_PENDING_DOT, halo: INVOICE_PENDING_HALO },
+  cancelled: { label: 'Cancelled', dot: '#5B5B5F', halo: '#F5F5F6' },
+  expired: { label: 'Expired', dot: INVOICE_OVERDUE_ORANGE, halo: INVOICE_OVERDUE_HALO },
+};
+
+export const ALL_INVITATION_STATUS_FILTER = 'All status';
+
+export const userInvitationStatusFilterOptions = [
+  ALL_INVITATION_STATUS_FILTER,
+  ...USER_INVITATION_STATUSES.map((key) => USER_INVITATION_STATUS_COLORS[key].label),
+];
+
+export const USER_TYPE_LABELS = {
+  customer: 'Customer',
+  franchiseOwner: 'Franchise Owner',
+};
+
+/** Account user type for roster — franchise owners are invited or synced via email verification. */
+export function getUserTypeLabel(user) {
+  return user?.franchiseOwner ? USER_TYPE_LABELS.franchiseOwner : USER_TYPE_LABELS.customer;
+}
+
+function inviteStatusFromDates(user) {
+  const invitedAt = user.invitedAt ?? user.addedAt;
+  if (!invitedAt) return 'pending';
+  const invited = new Date(invitedAt);
+  if (Number.isNaN(invited.getTime())) return 'pending';
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const inviteDay = new Date(invited);
+  inviteDay.setHours(0, 0, 0, 0);
+  const days = Math.round((startOfToday.getTime() - inviteDay.getTime()) / 86400000);
+  return days >= INVITE_EXPIRY_DAYS ? 'expired' : 'pending';
+}
+
+/** Invitation lifecycle only — independent of User Status (active/inactive). */
+export function getUserInvitationStatus(user) {
+  if (USER_INVITATION_STATUS_COLORS[user.invitationStatus]) {
+    return user.invitationStatus;
+  }
+  if (user.invitedAt && !user.lastActiveAt) {
+    return inviteStatusFromDates(user);
+  }
+  return 'accepted';
+}
 
 /**
  * The people who can sign in to this account.
@@ -56,10 +117,12 @@ export const mockUsers = [
     email: 'alina.morgan@example.com',
     roleId: 'admin',
     status: 'active',
+    invitationStatus: 'accepted',
     addedAt: daysAgoIso(120),
     lastActiveAt: daysAgoIso(0),
     franchises: ['#884 - Omaha, NE', '#1012 - Wichita, KS', '#342 - Manchester, NH'],
     sites: ['KFC Owen Tech', 'KFC Fremont', 'Milwaukee tools', 'Cosmic Munchies'],
+    franchiseOwner: true,
   },
   {
     id: 'u-2',
@@ -67,6 +130,7 @@ export const mockUsers = [
     email: 'john.hairgrove@filtergo.com',
     roleId: 'billing',
     status: 'active',
+    invitationStatus: 'accepted',
     addedAt: daysAgoIso(400),
     lastActiveAt: daysAgoIso(2),
   },
@@ -76,6 +140,7 @@ export const mockUsers = [
     email: 'maria.chen@filtergo.com',
     roleId: 'viewer',
     status: 'active',
+    invitationStatus: 'accepted',
     addedAt: daysAgoIso(90),
     lastActiveAt: daysAgoIso(11),
   },
@@ -84,10 +149,22 @@ export const mockUsers = [
     name: 'Rosie Padilla',
     email: 'rosie.padilla@filtergo.com',
     roleId: 'billing',
-    status: 'invited',
+    status: 'active',
+    invitationStatus: 'pending',
     addedAt: daysAgoIso(3),
     lastActiveAt: null,
     invitedAt: daysAgoIso(3),
+  },
+  {
+    id: 'u-5',
+    name: 'Sam Ortiz',
+    email: 'sam.ortiz@example.com',
+    roleId: 'viewer',
+    status: 'inactive',
+    invitationStatus: 'expired',
+    addedAt: daysAgoIso(21),
+    lastActiveAt: null,
+    invitedAt: daysAgoIso(21),
   },
 ];
 

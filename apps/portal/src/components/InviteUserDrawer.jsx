@@ -5,15 +5,22 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
-import { primitive } from '@signal/design-tokens/colors';
-import { useEffect, useMemo, useState } from 'react';
+import { FranchiseOwnerEmailAdornment } from './FranchiseOwnerEmailAdornment';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Drawer, TextField } from './design-system';
 import { MultiSelectWithChips } from './MultiSelectWithChips';
 import { FRANCHISE_OPTIONS, getSitesForFranchises } from '../data/franchiseSiteCatalog';
+import {
+  getFranchiseOwnerInviteMock,
+  INVITE_EMAIL_VERIFY_MS,
+  isFranchiseOwnerInviteEmail,
+} from '../data/inviteFranchiseOwnerMock';
+import { DEFAULT_USER_PERMISSIONS, normalizeUserPermissions } from '../data/userPermissionCatalog';
+import { UserPermissionsPanel } from './UserPermissionsPanel';
 
 const DEFAULT_INVITE_ROLE_LABEL = 'Viewer';
 
-const DRAWER_WIDTH = 'min(610px, 96vw)';
+const DRAWER_WIDTH = 'min(860px, 96vw)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const fieldInputSx = (theme) => ({
@@ -37,7 +44,7 @@ function combineDisplayName(firstName, lastName) {
   return [firstName, lastName].map((part) => part.trim()).filter(Boolean).join(' ');
 }
 
-function FieldLabel({ children, htmlFor, required = false }) {
+function FieldLabel({ children, htmlFor, required = false, sx }) {
   const theme = useTheme();
   return (
     <Typography
@@ -50,6 +57,7 @@ function FieldLabel({ children, htmlFor, required = false }) {
         fontWeight: 500,
         lineHeight: '20px',
         color: theme.palette.textSecondary3,
+        ...sx,
       }}
     >
       {children}
@@ -72,7 +80,11 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
   const [email, setEmail] = useState('');
   const [franchises, setFranchises] = useState([]);
   const [sites, setSites] = useState([]);
+  const [permissions, setPermissions] = useState(() => normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
+  const [emailVerifyState, setEmailVerifyState] = useState('idle');
+  const [franchiseOwnerLocked, setFranchiseOwnerLocked] = useState(false);
   const [error, setError] = useState(null);
+  const verifyRequestRef = useRef(0);
 
   const siteOptions = useMemo(() => getSitesForFranchises(franchises), [franchises]);
 
@@ -83,22 +95,79 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
     setEmail('');
     setFranchises([]);
     setSites([]);
+    setPermissions(normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
+    setEmailVerifyState('idle');
+    setFranchiseOwnerLocked(false);
     setError(null);
+    verifyRequestRef.current += 1;
   }, [open]);
 
   useEffect(() => {
     setSites((previous) => previous.filter((site) => siteOptions.includes(site)));
   }, [siteOptions]);
 
+  useEffect(() => {
+    const trimmed = email.trim();
+    const hasEmailShape = trimmed.includes('@') && trimmed.length > 3;
+
+    if (!hasEmailShape) {
+      setEmailVerifyState('idle');
+      setFranchiseOwnerLocked((wasLocked) => {
+        if (wasLocked) {
+          setFranchises([]);
+          setSites([]);
+          setPermissions(normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
+        }
+        return false;
+      });
+      return undefined;
+    }
+
+    const requestId = verifyRequestRef.current + 1;
+    verifyRequestRef.current = requestId;
+    setEmailVerifyState('verifying');
+    setFranchiseOwnerLocked(false);
+
+    const resolveTimer = window.setTimeout(() => {
+      if (verifyRequestRef.current !== requestId) return;
+
+      if (!EMAIL_PATTERN.test(trimmed)) {
+        setEmailVerifyState('verifying');
+        return;
+      }
+
+      if (isFranchiseOwnerInviteEmail(trimmed)) {
+        const mock = getFranchiseOwnerInviteMock();
+        setFirstName(mock.firstName ?? '');
+        setLastName(mock.lastName ?? '');
+        setFranchises(mock.franchises);
+        setSites(mock.sites);
+        setPermissions(mock.permissions);
+        setFranchiseOwnerLocked(true);
+        setEmailVerifyState('franchise_owner');
+        return;
+      }
+
+      setEmailVerifyState('idle');
+      setFranchiseOwnerLocked(false);
+    }, INVITE_EMAIL_VERIFY_MS);
+
+    return () => window.clearTimeout(resolveTimer);
+  }, [email]);
+
   const submit = () => {
     const trimmedEmail = email.trim();
-    if (!firstName.trim()) return setError('First name is required');
     if (!trimmedEmail) return setError('Email address is required');
     if (!EMAIL_PATTERN.test(trimmedEmail)) return setError('Enter a valid email address');
     if (emailInUse?.(trimmedEmail)) return setError('Someone with this email is already on the account');
 
     const displayName = combineDisplayName(firstName, lastName);
-    onInvite(trimmedEmail, DEFAULT_INVITE_ROLE_LABEL, displayName, { franchises, sites });
+    onInvite(trimmedEmail, DEFAULT_INVITE_ROLE_LABEL, displayName, {
+      franchises,
+      sites,
+      permissions,
+      franchiseOwner: franchiseOwnerLocked,
+    });
     onClose();
     return undefined;
   };
@@ -140,23 +209,13 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
           <Box sx={{ flex: 1, minWidth: 0, pr: 2 }}>
             <Typography
               sx={{
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: 700,
-                lineHeight: '30px',
+                lineHeight: '28px',
                 color: theme.palette.textPrimary,
               }}
             >
               Invite User
-            </Typography>
-            <Typography
-              sx={{
-                mt: 0.5,
-                fontSize: 12,
-                lineHeight: '20px',
-                color: theme.palette.textPlaceholder,
-              }}
-            >
-              Please fill the form to invite a new user.
             </Typography>
           </Box>
           <IconButton
@@ -178,16 +237,49 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
 
         <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
           <Stack spacing={3}>
+            <Box sx={{ width: '100%', maxWidth: '100%', alignSelf: 'stretch' }}>
+              <FieldLabel htmlFor="invite-email" required>
+                Email
+              </FieldLabel>
+              <TextField
+                id="invite-email"
+                fullWidth
+                type="email"
+                placeholder="Enter email address"
+                error={Boolean(error)}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (error) setError(null);
+                }}
+                InputProps={{
+                  endAdornment: <FranchiseOwnerEmailAdornment phase={emailVerifyState} />,
+                }}
+                sx={{
+                  ...fieldInputSx(theme),
+                  ...(emailVerifyState !== 'idle'
+                    ? { '& .MuiOutlinedInput-root': { pr: 0 } }
+                    : null),
+                }}
+              />
+              {error ? (
+                <Typography role="alert" sx={{ mt: 0.75, fontSize: 12, color: theme.palette.textAlert }}>
+                  {error}
+                </Typography>
+              ) : null}
+            </Box>
+
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ sm: 'flex-start' }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <FieldLabel htmlFor="invite-first-name" required>
+                <FieldLabel htmlFor="invite-first-name">
                   First Name
                 </FieldLabel>
                 <TextField
                   id="invite-first-name"
                   fullWidth
-                  placeholder="Type first name"
+                  placeholder="Enter first name"
                   value={firstName}
+                  disabled={franchiseOwnerLocked}
                   onChange={(event) => {
                     setFirstName(event.target.value);
                     if (error) setError(null);
@@ -200,8 +292,9 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
                 <TextField
                   id="invite-last-name"
                   fullWidth
-                  placeholder="Type last name"
+                  placeholder="Enter last name"
                   value={lastName}
+                  disabled={franchiseOwnerLocked}
                   onChange={(event) => {
                     setLastName(event.target.value);
                     if (error) setError(null);
@@ -211,65 +304,73 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
               </Box>
             </Stack>
 
-            <Box sx={{ width: '100%', maxWidth: '100%', alignSelf: 'stretch' }}>
-              <FieldLabel htmlFor="invite-email" required>
-                Email
-              </FieldLabel>
-              <TextField
-                id="invite-email"
-                fullWidth
-                type="email"
-                placeholder="Type email address"
-                error={Boolean(error)}
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (error) setError(null);
-                }}
-                sx={fieldInputSx(theme)}
-              />
-              {error ? (
-                <Typography role="alert" sx={{ mt: 0.75, fontSize: 12, color: theme.palette.textAlert }}>
-                  {error}
-                </Typography>
-              ) : null}
-            </Box>
-
             <Divider sx={{ borderColor: theme.palette.borderSubtle1 }} />
 
-            <Stack spacing={3}>
+            <Stack
+              spacing={3}
+              sx={{
+                ...(franchiseOwnerLocked
+                  ? {
+                      userSelect: 'none',
+                      transition: 'opacity 0.35s ease',
+                      '& [data-overflow-chip="true"]': { pointerEvents: 'auto' },
+                    }
+                  : null),
+              }}
+            >
               <Box>
                 <Typography sx={{ fontSize: 14, fontWeight: 700, color: theme.palette.textPrimary }}>
-                  Associated Franchise and Site
+                  Associated Franchise and Property
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontSize: 12, lineHeight: '20px', color: theme.palette.textPlaceholder }}>
-                  Select the associated franchise and sites of the above email address
+                  Select the associated franchise and properties for the email address above
                 </Typography>
               </Box>
 
-              <Stack spacing={2}>
-                <MultiSelectWithChips
-                  id="invite-franchises"
-                  label="Franchise"
-                  required
-                  placeholder="Select Franchise"
-                  options={FRANCHISE_OPTIONS}
-                  value={franchises}
-                  onChange={setFranchises}
-                />
-
-                <MultiSelectWithChips
-                  id="invite-sites"
-                  label="Sites"
-                  required
-                  placeholder={franchises.length === 0 ? 'Select a franchise first' : 'Select Site'}
-                  options={siteOptions}
-                  value={sites}
-                  onChange={setSites}
-                  disabled={franchises.length === 0}
-                />
+              <Stack direction="column" spacing={3}>
+                <Box sx={{ width: '100%', minWidth: 0 }}>
+                  <MultiSelectWithChips
+                    id="invite-franchises"
+                    label="Franchise"
+                    required={!franchiseOwnerLocked}
+                    placeholder="Select Franchise"
+                    options={FRANCHISE_OPTIONS}
+                    value={franchises}
+                    onChange={setFranchises}
+                    disabled={franchiseOwnerLocked}
+                  />
+                </Box>
+                <Box sx={{ width: '100%', minWidth: 0 }}>
+                  <MultiSelectWithChips
+                    id="invite-sites"
+                    label="Property"
+                    required={!franchiseOwnerLocked}
+                    placeholder="Select Property"
+                    options={siteOptions}
+                    value={sites}
+                    onChange={setSites}
+                    disabled={franchiseOwnerLocked || franchises.length === 0}
+                  />
+                </Box>
               </Stack>
             </Stack>
+
+            <Divider sx={{ borderColor: theme.palette.borderSubtle1 }} />
+
+            <Box
+              sx={
+                franchiseOwnerLocked
+                  ? { pointerEvents: 'none', userSelect: 'none', transition: 'opacity 0.35s ease' }
+                  : undefined
+              }
+            >
+              <UserPermissionsPanel
+                idPrefix="invite-permissions"
+                value={permissions}
+                onChange={setPermissions}
+                readOnly={franchiseOwnerLocked}
+              />
+            </Box>
           </Stack>
         </Box>
 
@@ -279,21 +380,8 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
             <Button variant="secondaryGrey" onClick={onClose} sx={{ height: 36, px: 2 }}>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              onClick={submit}
-              sx={{
-                height: 36,
-                px: 2,
-                backgroundColor: primitive.blue[500],
-                borderColor: primitive.blue[500],
-                '&:hover': {
-                  backgroundColor: primitive.blue[700],
-                  borderColor: primitive.blue[700],
-                },
-              }}
-            >
-              Invite User
+            <Button variant="primary" onClick={submit} sx={{ height: 36, px: 2 }}>
+              Send Invite
             </Button>
           </Stack>
         </Box>

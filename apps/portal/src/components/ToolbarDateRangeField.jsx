@@ -109,11 +109,7 @@ export function ToolbarDateRangeField({
               </InputAdornment>
             ),
           }}
-          sx={{
-            ...toolbarDateRangeFieldSx(theme, displayText),
-            '& .MuiOutlinedInput-root': { cursor: 'pointer' },
-            '& .MuiOutlinedInput-input': { cursor: 'pointer' },
-          }}
+          sx={toolbarDateRangeFieldSx(theme, displayText)}
         />
       </Box>
 

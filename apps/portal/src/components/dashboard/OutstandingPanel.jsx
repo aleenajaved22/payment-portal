@@ -126,14 +126,16 @@ function InvoiceRow({ invoice, onPay, isLast }) {
         {invoice.amount}
       </Typography>
 
-      <Button
-        variant="tertiaryGrey"
-        size="small"
-        onClick={() => onPay(invoice)}
-        sx={{ flexShrink: 0, minWidth: 'auto', px: 1.5, color: theme.palette.textBrand }}
-      >
-        Pay
-      </Button>
+      {onPay ? (
+        <Button
+          variant="tertiaryGrey"
+          size="small"
+          onClick={() => onPay(invoice)}
+          sx={{ flexShrink: 0, minWidth: 'auto', px: 1.5, color: theme.palette.textBrand }}
+        >
+          Pay
+        </Button>
+      ) : null}
     </Stack>
   );
 }
@@ -143,10 +145,20 @@ function InvoiceRow({ invoice, onPay, isLast }) {
  * line beneath it carry that, and the link stays because the panel is still
  * the place to check in on payments even when none are due right now.
  */
+function formatPropertyScope(site) {
+  if (!site || (Array.isArray(site) && site.length === 0)) return null;
+  if (Array.isArray(site)) {
+    if (site.length === 1) return site[0];
+    return `${site.length} selected properties`;
+  }
+  return site;
+}
+
 function EmptyOutstanding({ site, lastPayment, onGoToPayments }) {
   const theme = useTheme();
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const paidWhen = lastPayment ? formatPaidWhen(lastPayment.paidAt) : null;
+  const propertyScope = formatPropertyScope(site);
 
   return (
     <Box
@@ -181,7 +193,9 @@ function EmptyOutstanding({ site, lastPayment, onGoToPayments }) {
           under a "KFC Fremont" filter reads as "you owe nothing anywhere",
           which for an owner of several sites is a different and wrong claim. */}
       <Typography sx={{ mt: 0.5, fontSize: 13, color: theme.palette.textSecondary2 }}>
-        {site ? `Nothing is awaiting payment at ${site}.` : 'No invoices are awaiting payment.'}
+        {propertyScope
+          ? `Nothing is awaiting payment for ${propertyScope}.`
+          : 'No invoices are awaiting payment.'}
       </Typography>
 
       {/* Gives the state a memory. Arriving here by settling $29,345 looked
@@ -273,9 +287,11 @@ export function OutstandingPanel({
                   View all
                 </Button>
               ) : null}
-              <Button variant="primary" onClick={onPayAll}>
-                Pay all
-              </Button>
+              {onPayAll ? (
+                <Button variant="primary" onClick={onPayAll}>
+                  Pay all
+                </Button>
+              ) : null}
             </Stack>
           ) : null
         }

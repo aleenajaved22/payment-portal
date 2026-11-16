@@ -34,17 +34,23 @@ export function ConfirmDialog({
   const theme = useTheme();
   const isDanger = tone === 'danger';
 
-  const accent = isDanger
-    ? { fg: theme.palette.textAlert, bg: theme.palette.surfaceAlertSubtle }
-    : { fg: theme.palette.textBrand, bg: theme.palette.surfaceBrandSubtle };
+  const accent = (() => {
+    if (tone === 'danger') {
+      return { fg: theme.palette.textAlert, bg: theme.palette.surfaceAlertSubtle };
+    }
+    if (tone === 'neutral') {
+      return { fg: theme.palette.textSecondary2, bg: theme.palette.surfaceGreySubtle };
+    }
+    return { fg: theme.palette.textBrand, bg: theme.palette.surfaceBrandSubtle };
+  })();
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      PaperProps={{ sx: { borderRadius: '16px', p: 3, width: '100%', maxWidth: 420 } }}
+      PaperProps={{ sx: { borderRadius: '16px', p: 3, width: '100%', maxWidth: 570 } }}
     >
-      <Stack direction="row" spacing={2} alignItems="flex-start">
+      <Stack spacing={2} alignItems="flex-start">
         <Box
           aria-hidden
           sx={{
@@ -62,7 +68,7 @@ export function ConfirmDialog({
           {icon ?? (isDanger ? <DeleteOutlineIcon sx={{ fontSize: 20 }} /> : <ErrorOutlineIcon sx={{ fontSize: 20 }} />)}
         </Box>
 
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ width: '100%', minWidth: 0 }}>
           <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: '24px', color: theme.palette.textPrimary }}>
             {title}
           </Typography>
@@ -71,10 +77,9 @@ export function ConfirmDialog({
               {description}
             </Typography>
           ) : null}
-          {/* The knock-on effect, when there is one — e.g. which card takes over
-              as default. Tinted so it reads as a consequence, not more prose. */}
           {consequence ? (
             <Typography
+              component="div"
               sx={{
                 mt: 1.5,
                 px: 1.25,

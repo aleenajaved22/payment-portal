@@ -24,15 +24,6 @@ export function PaymentMethodsPanel() {
   const [addCategory, setAddCategory] = useState(null);
   const [methodPendingRemoval, setMethodPendingRemoval] = useState(null);
 
-  const removalConsequence = (() => {
-    if (!methodPendingRemoval) return null;
-    if (methodPendingRemoval.id !== defaultMethodId) return null;
-    const successor = methods.find((method) => method.id !== methodPendingRemoval.id);
-    return successor
-      ? `This is your default. ${getPaymentMethodShortLabel(successor)} will take over as the default.`
-      : 'This is your last saved method. Checkout will ask for full details until you add another.';
-  })();
-
   const openAddPaymentMethod = () => {
     setAddCategory(null);
     setAddOpen(true);
@@ -52,7 +43,7 @@ export function PaymentMethodsPanel() {
               Payment methods
             </Typography>
             <Typography sx={{ fontSize: 14, lineHeight: '20px', color: theme.palette.textSecondary3, mt: 0.5 }}>
-              Manage cards and accounts used at checkout.
+              Manage cards and accounts used to pay invoices.
             </Typography>
           </Box>
           <Button
@@ -125,12 +116,11 @@ export function PaymentMethodsPanel() {
         open={Boolean(methodPendingRemoval)}
         title={
           methodPendingRemoval
-            ? `Remove ${getPaymentMethodShortLabel(methodPendingRemoval)}?`
-            : 'Remove payment method?'
+            ? `Delete ${getPaymentMethodShortLabel(methodPendingRemoval)}?`
+            : 'Delete payment method?'
         }
-        description="It will no longer be offered at checkout. Invoices already paid with it are unaffected."
-        consequence={removalConsequence}
-        confirmLabel="Remove method"
+        description="It will no longer be offered while paying the invoice. Invoices already paid with it are unaffected."
+        confirmLabel="Delete"
         onClose={() => setMethodPendingRemoval(null)}
         onConfirm={() => {
           removePaymentMethod(methodPendingRemoval.id);

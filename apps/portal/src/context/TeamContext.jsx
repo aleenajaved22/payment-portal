@@ -66,12 +66,15 @@ export function TeamProvider({ children }) {
       name: displayName?.trim() || nameFromEmail(email),
       email: email.trim(),
       roleId: getRoleIdFromLabel(roleLabel),
-      status: 'invited',
+      status: 'inactive',
+      invitationStatus: 'pending',
       lastActiveAt: null,
       invitedAt: now,
       addedAt: now,
       franchises: associations.franchises ?? [],
       sites: associations.sites ?? [],
+      permissions: associations.permissions,
+      franchiseOwner: Boolean(associations.franchiseOwner),
     };
     setUsers((previous) => [...previous, invited]);
     return invited;
@@ -84,7 +87,7 @@ export function TeamProvider({ children }) {
   }, []);
 
   const updateUser = useCallback(
-    (userId, { name, roleId, franchises, sites }) => {
+    (userId, { name, roleId, franchises, sites, permissions }) => {
       const sessionEmail = session?.email?.trim().toLowerCase();
       const rosterUser = roster.find((user) => user.id === userId);
       const isSelf =
@@ -111,6 +114,7 @@ export function TeamProvider({ children }) {
             roleId: roleId ?? user.roleId,
             franchises: franchises ?? user.franchises ?? [],
             sites: sites ?? user.sites ?? [],
+            permissions: permissions ?? user.permissions,
           };
         }),
       );
@@ -136,7 +140,32 @@ export function TeamProvider({ children }) {
         return {
           ...user,
           status: 'active',
-          lastActiveAt: user.lastActiveAt ?? new Date().toISOString(),
+        };
+      }),
+    );
+  }, []);
+
+  const resendInvite = useCallback((userId) => {
+    const now = new Date().toISOString();
+    setUsers((previous) =>
+      previous.map((user) => {
+        if (user.id !== userId) return user;
+        return {
+          ...user,
+          invitedAt: now,
+          invitationStatus: 'pending',
+        };
+      }),
+    );
+  }, []);
+
+  const cancelInvite = useCallback((userId) => {
+    setUsers((previous) =>
+      previous.map((user) => {
+        if (user.id !== userId) return user;
+        return {
+          ...user,
+          invitationStatus: 'cancelled',
         };
       }),
     );
@@ -169,10 +198,23 @@ export function TeamProvider({ children }) {
       updateUser,
       removeUser,
       setUserActive,
+      resendInvite,
+      cancelInvite,
       isLastAdmin,
       emailInUse,
     }),
-    [roster, inviteUser, changeUserRole, updateUser, removeUser, setUserActive, isLastAdmin, emailInUse],
+    [
+      roster,
+      inviteUser,
+      changeUserRole,
+      updateUser,
+      removeUser,
+      setUserActive,
+      resendInvite,
+      cancelInvite,
+      isLastAdmin,
+      emailInUse,
+    ],
   );
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

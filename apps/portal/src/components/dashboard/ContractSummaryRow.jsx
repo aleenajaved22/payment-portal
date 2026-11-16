@@ -53,7 +53,7 @@ export function ContractSummaryRow({ contractId, companyName, site, nextService 
   const fields = [
     { label: 'Contract ID', value: contractId },
     { label: 'Company Name', value: companyName },
-    { label: 'Site', value: site },
+    { label: 'Property', value: site },
     { label: 'Next Service', value: nextService },
   ];
 

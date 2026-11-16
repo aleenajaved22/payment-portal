@@ -9,8 +9,6 @@ import { PAYMENT_METHOD_LOGO_SIZE, PAYMENT_METHOD_TYPES, PaymentMethodLogoIcon }
 import { PaymentBrandMark, getPaymentBrandMark } from './payment-brand-marks';
 
 const METHOD_MARK_TILE = 40;
-const IDENTITY_COL_WIDTH = 220;
-const FIELD_COL_WIDTH = 140;
 const ROW_ACTION_WIDTH = 30;
 
 /** Brand mark when we have an official one, otherwise the generic type glyph — same tile either way. */
@@ -64,7 +62,6 @@ function RowAction({ label, icon, onClick }) {
         '&:hover': { backgroundColor: 'transparent', color: theme.palette.textPrimary },
         '&:focus-visible': { opacity: 1 },
         '.payment-method-row:hover &': { opacity: 1 },
-        // Touch devices get no hover, so keep the actions visible there.
         '@media (hover: none)': { opacity: 1 },
       }}
     >
@@ -75,25 +72,45 @@ function RowAction({ label, icon, onClick }) {
 
 function FieldColumn({ field, sx }) {
   const theme = useTheme();
+  const shellSx = {
+    width: '100%',
+    minWidth: 0,
+    maxWidth: '100%',
+    boxSizing: 'border-box',
+  };
 
   if (!field) {
-    return <Box sx={{ width: FIELD_COL_WIDTH, flexShrink: 0, ...sx }} aria-hidden />;
+    return <Box sx={{ ...shellSx, ...sx }} aria-hidden />;
   }
 
+  const isEmailField = /email/i.test(field.label ?? '');
+
   return (
-    <Box sx={{ width: FIELD_COL_WIDTH, flexShrink: 0, minWidth: 0, ...sx }}>
-      <Typography sx={{ fontSize: 12, lineHeight: '16px', color: theme.palette.textSecondary3 }}>
+    <Box sx={{ ...shellSx, ...sx }}>
+      <Typography
+        sx={{
+          fontSize: 12,
+          lineHeight: '16px',
+          color: theme.palette.textSecondary3,
+          whiteSpace: 'normal',
+          wordBreak: 'break-word',
+        }}
+      >
         {field.label}
       </Typography>
       <Typography
         sx={{
           fontSize: 14,
           fontWeight: 500,
-          fontVariantNumeric: 'tabular-nums',
           color: theme.palette.textPrimary,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
+          lineHeight: '20px',
+          mt: 0.25,
+          ...(isEmailField
+            ? { whiteSpace: 'normal', wordBreak: 'break-word' }
+            : {
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }),
         }}
       >
         {field.value}
@@ -113,6 +130,8 @@ export function PaymentMethodListRow({ method, onRemove, showActions = true, isF
       className="payment-method-row"
       sx={{
         width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
         display: 'grid',
         alignItems: 'center',
         columnGap: 2,
@@ -120,17 +139,17 @@ export function PaymentMethodListRow({ method, onRemove, showActions = true, isF
         py: 1.25,
         minHeight: 58,
         boxSizing: 'border-box',
+        overflow: 'hidden',
         gridTemplateColumns: {
           xs: `${METHOD_MARK_TILE}px minmax(0, 1fr) ${ROW_ACTION_WIDTH}px`,
-          md: `${METHOD_MARK_TILE}px ${IDENTITY_COL_WIDTH}px ${FIELD_COL_WIDTH}px ${FIELD_COL_WIDTH}px 1fr ${ROW_ACTION_WIDTH}px`,
+          md: `${METHOD_MARK_TILE}px minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) ${ROW_ACTION_WIDTH}px`,
         },
-        // Listing style: a hairline between items, no surrounding container.
         borderTop: isFirst ? 'none' : `1px solid ${theme.palette.borderSubtle1}`,
       }}
     >
       <MethodMarkSlot method={method} Logo={type?.Logo} listLogoSize={type?.listLogoSize} />
 
-      <Box sx={{ width: { md: IDENTITY_COL_WIDTH }, minWidth: 0 }}>
+      <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
         <Typography
           sx={{
             fontSize: 15,
@@ -152,17 +171,23 @@ export function PaymentMethodListRow({ method, onRemove, showActions = true, isF
       <FieldColumn field={fieldOne} sx={{ display: { xs: 'none', md: 'block' } }} />
       <FieldColumn field={fieldTwo} sx={{ display: { xs: 'none', md: 'block' } }} />
 
-      <Box sx={{ display: { xs: 'none', md: 'block' }, minWidth: 0 }} />
-
-      {showActions ? (
-        <RowAction
-          label={`Remove ${display.primary}`}
-          icon={<DeleteOutlineIcon sx={{ fontSize: 18 }} />}
-          onClick={() => onRemove?.(method.id)}
-        />
-      ) : (
-        <Box sx={{ width: ROW_ACTION_WIDTH }} />
-      )}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          width: ROW_ACTION_WIDTH,
+          flexShrink: 0,
+          justifySelf: 'end',
+        }}
+      >
+        {showActions ? (
+          <RowAction
+            label={`Remove ${display.primary}`}
+            icon={<DeleteOutlineIcon sx={{ fontSize: 18 }} />}
+            onClick={() => onRemove?.(method.id)}
+          />
+        ) : null}
+      </Box>
     </Box>
   );
 }
