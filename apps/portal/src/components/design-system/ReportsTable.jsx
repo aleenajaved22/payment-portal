@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -12,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { Checkbox } from './Checkbox';
-import { NewSiteBadge } from './NewSiteBadge';
 import { ReportTypeChip } from './ReportTypeChip';
 import { formatInvoiceDueDate } from '../../data/mockInvoices';
 
@@ -235,12 +233,9 @@ export function ReportsTable({
                 </TableCell>
               ) : null}
               <TableCell>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography variant="body2" sx={{ color: theme.palette.textPrimary, fontWeight: 500, fontSize: 14 }}>
-                    {report.site}
-                  </Typography>
-                  {report.isNew ? <NewSiteBadge /> : null}
-                </Stack>
+                <Typography variant="body2" sx={{ color: theme.palette.textPrimary, fontWeight: 500, fontSize: 14 }}>
+                  {report.site}
+                </Typography>
               </TableCell>
               <TableCell>
                 <Typography
