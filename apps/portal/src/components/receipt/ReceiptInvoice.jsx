@@ -9,7 +9,7 @@ import { BRAND_SOOT, BRAND_WHITE, MINT_BACKDROP } from './receiptBrand';
 /** The design is an A4 page at 72dpi. */
 const SHEET_WIDTH = 595;
 
-function ChargeRow({ label, amount, included = false, striped = false }) {
+function ChargeRow({ label, amount, highlighted = false, striped = false }) {
   const theme = useTheme();
 
   return (
@@ -29,7 +29,7 @@ function ChargeRow({ label, amount, included = false, striped = false }) {
       <Box component="dt">{label}</Box>
       <Box
         component="dd"
-        sx={{ m: 0, whiteSpace: 'nowrap', color: included ? theme.palette.textBrand : 'inherit' }}
+        sx={{ m: 0, whiteSpace: 'nowrap', color: highlighted ? theme.palette.textBrand : 'inherit' }}
       >
         {amount}
       </Box>
@@ -40,7 +40,7 @@ function ChargeRow({ label, amount, included = false, striped = false }) {
 /** The invoice behind the payment, laid out as the one-page document it is. */
 export function ReceiptInvoice({ invoice }) {
   const theme = useTheme();
-  const { dateLabel, billingAddressLines, charges, totalLabel, paidInFull, note } = invoice;
+  const { dateLabel, senderLines, billingAddressLines, charges, totalLabel, paidInFull, note } = invoice;
 
   return (
     <Box
@@ -56,19 +56,31 @@ export function ReceiptInvoice({ invoice }) {
       <Stack
         component="header"
         direction="row"
-        alignItems="center"
+        alignItems="flex-start"
         justifyContent="space-between"
         sx={{
-          height: 80,
           gap: '16px',
           px: { xs: '24px', sm: '40px' },
+          py: '20px',
           backgroundColor: theme.palette.surfaceBrand,
         }}
       >
-        <img src={wordmarkInvoice} alt="Filtergo" />
+        <Box>
+          <Box component="img" src={wordmarkInvoice} alt="Filtergo" sx={{ display: 'block' }} />
+          <Typography
+            component="address"
+            sx={{ mt: '10px', fontSize: 11, fontStyle: 'normal', lineHeight: '15px', color: theme.palette.textOnColor }}
+          >
+            {senderLines.map((line) => (
+              <Box key={line} component="span" sx={{ display: 'block' }}>
+                {line}
+              </Box>
+            ))}
+          </Typography>
+        </Box>
         <Typography
           component="h1"
-          sx={{ fontSize: 14, fontWeight: 500, lineHeight: 'normal', color: theme.palette.textOnColor }}
+          sx={{ fontSize: 14, fontWeight: 500, lineHeight: '24px', textAlign: 'right', color: theme.palette.textOnColor }}
         >
           Invoice: {dateLabel}
         </Typography>
@@ -106,6 +118,12 @@ export function ReceiptInvoice({ invoice }) {
         </Box>
 
         <Box sx={{ gridArea: 'charges', mt: { xs: '24px', sm: 0 } }}>
+          <Typography
+            component="h2"
+            sx={{ mb: '10px', fontSize: 13, fontWeight: 700, lineHeight: '16px', color: BRAND_SOOT }}
+          >
+            Charges Summary
+          </Typography>
           <Box component="dl" sx={{ m: 0 }}>
             {charges.map((charge, index) => (
               <ChargeRow key={charge.label} {...charge} striped={index % 2 === 0} />
@@ -146,17 +164,19 @@ export function ReceiptInvoice({ invoice }) {
           ) : null}
         </Box>
 
-        <Typography
-          sx={{
-            gridArea: 'note',
-            mt: { xs: 0, sm: '24px' },
-            fontSize: 12,
-            lineHeight: '15px',
-            color: theme.palette.textSecondary3,
-          }}
-        >
-          {note}
-        </Typography>
+        {note ? (
+          <Typography
+            sx={{
+              gridArea: 'note',
+              mt: { xs: 0, sm: '24px' },
+              fontSize: 12,
+              lineHeight: '15px',
+              color: theme.palette.textSecondary3,
+            }}
+          >
+            {note}
+          </Typography>
+        ) : null}
       </Box>
 
       <ReceiptFooter />
