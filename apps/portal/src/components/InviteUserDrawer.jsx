@@ -9,11 +9,18 @@ import { FranchiseOwnerEmailAdornment } from './FranchiseOwnerEmailAdornment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Drawer, TextField } from './design-system';
 import { MultiSelectWithChips } from './MultiSelectWithChips';
-import { FRANCHISE_OPTIONS, getSitesForFranchises } from '../data/franchiseSiteCatalog';
+import { usePortalView } from '../context/PortalViewContext';
+import {
+  FRANCHISE_OPTIONS,
+  getCompaniesForFranchises,
+  getSitesForCompanies,
+  getSitesForFranchises,
+} from '../data/franchiseSiteCatalog';
 import {
   getFranchiseOwnerInviteMock,
   INVITE_EMAIL_VERIFY_MS,
   isFranchiseOwnerInviteEmail,
+  SIGNED_IN_OWNER_FRANCHISES,
 } from '../data/inviteFranchiseOwnerMock';
 import { DEFAULT_USER_PERMISSIONS, normalizeUserPermissions } from '../data/userPermissionCatalog';
 import { UserPermissionsPanel } from './UserPermissionsPanel';
@@ -72,13 +79,18 @@ function FieldLabel({ children, htmlFor, required = false, sx }) {
 
 /**
  * Right-hand "Invite User" panel from CBX — invite flow for the customer portal demo.
+ *
+ * Admins pick franchise, company and property. A franchise owner invites within
+ * their own franchises, so those are implied and only company and property show.
  */
 export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
   const theme = useTheme();
+  const { isFranchiseOwner } = usePortalView();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [franchises, setFranchises] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [sites, setSites] = useState([]);
   const [permissions, setPermissions] = useState(() => normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
   const [emailVerifyState, setEmailVerifyState] = useState('idle');
@@ -86,27 +98,36 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
   const [error, setError] = useState(null);
   const verifyRequestRef = useRef(0);
 
-  const siteOptions = useMemo(() => getSitesForFranchises(franchises), [franchises]);
+  const companyOptions = useMemo(() => getCompaniesForFranchises(franchises), [franchises]);
+  const siteOptions = useMemo(() => getSitesForCompanies(franchises, companies), [franchises, companies]);
 
   useEffect(() => {
     if (!open) return;
     setFirstName('');
     setLastName('');
     setEmail('');
-    setFranchises([]);
+    setFranchises(isFranchiseOwner ? SIGNED_IN_OWNER_FRANCHISES : []);
+    setCompanies([]);
     setSites([]);
     setPermissions(normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
     setEmailVerifyState('idle');
     setFranchiseOwnerLocked(false);
     setError(null);
     verifyRequestRef.current += 1;
-  }, [open]);
+  }, [open, isFranchiseOwner]);
+
+  useEffect(() => {
+    setCompanies((previous) => previous.filter((company) => companyOptions.includes(company)));
+  }, [companyOptions]);
 
   useEffect(() => {
     setSites((previous) => previous.filter((site) => siteOptions.includes(site)));
   }, [siteOptions]);
 
   useEffect(() => {
+    // The owner lookup assigns whole franchises, which only an admin may do.
+    if (isFranchiseOwner) return undefined;
+
     const trimmed = email.trim();
     const hasEmailShape = trimmed.includes('@') && trimmed.length > 3;
 
@@ -115,6 +136,7 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
       setFranchiseOwnerLocked((wasLocked) => {
         if (wasLocked) {
           setFranchises([]);
+          setCompanies([]);
           setSites([]);
           setPermissions(normalizeUserPermissions(DEFAULT_USER_PERMISSIONS));
         }
@@ -141,6 +163,7 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
         setFirstName(mock.firstName ?? '');
         setLastName(mock.lastName ?? '');
         setFranchises(mock.franchises);
+        setCompanies(mock.companies);
         setSites(mock.sites);
         setPermissions(mock.permissions);
         setFranchiseOwnerLocked(true);
@@ -153,7 +176,7 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
     }, INVITE_EMAIL_VERIFY_MS);
 
     return () => window.clearTimeout(resolveTimer);
-  }, [email]);
+  }, [email, isFranchiseOwner]);
 
   const submit = () => {
     const trimmedEmail = email.trim();
@@ -162,8 +185,14 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
     if (emailInUse?.(trimmedEmail)) return setError('Someone with this email is already on the account');
 
     const displayName = combineDisplayName(firstName, lastName);
+    // An owner never picks a franchise, so keep only those the chosen properties sit in.
+    const invitedFranchises =
+      isFranchiseOwner && sites.length > 0
+        ? franchises.filter((franchise) => getSitesForFranchises([franchise]).some((site) => sites.includes(site)))
+        : franchises;
     onInvite(trimmedEmail, DEFAULT_INVITE_ROLE_LABEL, displayName, {
-      franchises,
+      franchises: invitedFranchises,
+      companies,
       sites,
       permissions,
       franchiseOwner: franchiseOwnerLocked,
@@ -320,24 +349,42 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
             >
               <Box>
                 <Typography sx={{ fontSize: 14, fontWeight: 700, color: theme.palette.textPrimary }}>
-                  Associated Franchise and Property
+                  {isFranchiseOwner
+                    ? 'Associated Company and Property'
+                    : 'Associated Franchise, Company and Property'}
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontSize: 12, lineHeight: '20px', color: theme.palette.textPlaceholder }}>
-                  Select the associated franchise and properties for the email address above
+                  {isFranchiseOwner
+                    ? 'Select the associated companies and properties for the email address above'
+                    : 'Select the associated franchises, companies and properties for the email address above'}
                 </Typography>
               </Box>
 
               <Stack direction="column" spacing={3}>
+                {isFranchiseOwner ? null : (
+                  <Box sx={{ width: '100%', minWidth: 0 }}>
+                    <MultiSelectWithChips
+                      id="invite-franchises"
+                      label="Franchise"
+                      required={!franchiseOwnerLocked}
+                      placeholder="Select Franchise"
+                      options={FRANCHISE_OPTIONS}
+                      value={franchises}
+                      onChange={setFranchises}
+                      disabled={franchiseOwnerLocked}
+                    />
+                  </Box>
+                )}
                 <Box sx={{ width: '100%', minWidth: 0 }}>
                   <MultiSelectWithChips
-                    id="invite-franchises"
-                    label="Franchise"
+                    id="invite-companies"
+                    label="Company"
                     required={!franchiseOwnerLocked}
-                    placeholder="Select Franchise"
-                    options={FRANCHISE_OPTIONS}
-                    value={franchises}
-                    onChange={setFranchises}
-                    disabled={franchiseOwnerLocked}
+                    placeholder="Select Company"
+                    options={companyOptions}
+                    value={companies}
+                    onChange={setCompanies}
+                    disabled={franchiseOwnerLocked || franchises.length === 0}
                   />
                 </Box>
                 <Box sx={{ width: '100%', minWidth: 0 }}>
@@ -349,7 +396,7 @@ export function InviteUserDrawer({ open, onClose, onInvite, emailInUse }) {
                     options={siteOptions}
                     value={sites}
                     onChange={setSites}
-                    disabled={franchiseOwnerLocked || franchises.length === 0}
+                    disabled={franchiseOwnerLocked || companies.length === 0}
                   />
                 </Box>
               </Stack>

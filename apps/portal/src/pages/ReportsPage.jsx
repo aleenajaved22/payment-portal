@@ -29,7 +29,6 @@ export function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [site, setSite] = useState([]);
-  const [reportType, setReportType] = useState('');
   const [week, setWeek] = useState('This Week');
   const [page, setPage] = useState(0);
   const [sortField, setSortField] = useState('day');
@@ -58,7 +57,7 @@ export function ReportsPage() {
      filter to one week from page 2 and the table comes back empty. */
   useEffect(() => {
     setPage(0);
-  }, [query, site, reportType, week]);
+  }, [query, site, week]);
 
   const filteredReports = useMemo(() => {
     let rows = [...reports];
@@ -77,10 +76,6 @@ export function ReportsPage() {
 
     if (site.length > 0) {
       rows = rows.filter((report) => site.includes(report.site));
-    }
-
-    if (reportType) {
-      rows = rows.filter((report) => report.reportType === reportType);
     }
 
     if (dateRange) {
@@ -109,7 +104,7 @@ export function ReportsPage() {
     });
 
     return rows;
-  }, [reports, query, site, reportType, dateRange, sortField, sortDirection]);
+  }, [reports, query, site, dateRange, sortField, sortDirection]);
 
   /* The field states the applied window, or — with none applied — the span the
      list actually covers, so it always describes what is on screen. */
@@ -168,8 +163,6 @@ export function ReportsPage() {
           onQueryChange={setQuery}
           site={site}
           onSiteChange={setSite}
-          reportType={reportType}
-          onReportTypeChange={setReportType}
           week={week}
           onWeekChange={setWeek}
           dateRangeLabel={dateRangeLabel}

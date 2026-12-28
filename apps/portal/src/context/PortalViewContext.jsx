@@ -2,11 +2,17 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 
 const STORAGE_KEY = 'filtergo_portal_view_role';
 
+const ROLES = ['admin', 'franchise_owner', 'customer'];
+
 const PortalViewContext = createContext(null);
+
+function toRole(value) {
+  return ROLES.includes(value) ? value : 'admin';
+}
 
 function readStoredRole() {
   try {
-    return sessionStorage.getItem(STORAGE_KEY) === 'customer' ? 'customer' : 'admin';
+    return toRole(sessionStorage.getItem(STORAGE_KEY));
   } catch {
     return 'admin';
   }
@@ -16,7 +22,7 @@ export function PortalViewProvider({ children }) {
   const [role, setRoleState] = useState(readStoredRole);
 
   const setRole = useCallback((next) => {
-    const role = next === 'customer' ? 'customer' : 'admin';
+    const role = toRole(next);
     setRoleState(role);
     try {
       sessionStorage.setItem(STORAGE_KEY, role);
@@ -29,6 +35,9 @@ export function PortalViewProvider({ children }) {
     () => ({
       role,
       isAdmin: role === 'admin',
+      isFranchiseOwner: role === 'franchise_owner',
+      /** Admins and franchise owners both invite and manage people. */
+      canManageUsers: role === 'admin' || role === 'franchise_owner',
       setRole,
     }),
     [role, setRole],

@@ -7,6 +7,7 @@ import { PortalShell } from '../components/PortalShell';
 import { FilterMultiSelect } from '../components/FilterMultiSelect';
 import { DemoControls } from '../components/DemoControls';
 import { PaymentConfirmationToast } from '../components/PaymentConfirmationToast';
+import { InvoicePreviewDrawer } from '../components/InvoicePreviewDrawer';
 import { PaymentMethodModal } from '../components/PaymentMethodModal';
 import { GridRow, PAGE_GUTTER } from '../components/dashboard/DashboardGrid';
 import { PlanCard } from '../components/dashboard/PlanCard';
@@ -14,6 +15,10 @@ import { FilterMixPanel } from '../components/dashboard/FilterMixPanel';
 import { PaymentMethodPanel } from '../components/dashboard/PaymentMethodPanel';
 import { OutstandingPanel } from '../components/dashboard/OutstandingPanel';
 import { ReportsPanel } from '../components/dashboard/ReportsPanel';
+import { PAID_UP_VARIANTS } from '../components/dashboard/PaidUpVariants';
+import { LayoutTabs } from '../components/dashboard/OutstandingPanel';
+import { LayoutSwitch } from '../components/dashboard/LayoutSwitch';
+import Stack from '@mui/material/Stack';
 import { useAuth } from '../auth/AuthContext';
 import { usePortalView } from '../context/PortalViewContext';
 import { useInvoices } from '../context/InvoicesContext';
@@ -57,6 +62,11 @@ export function DashboardPage() {
      empty state on demand, without needing to clear real invoice data. The
      control for it lives in [DemoControls], out of the product's own chrome. */
   const [demoShowEmptyOutstanding, setDemoShowEmptyOutstanding] = useState(false);
+  /* Demo-only: which of the paid-up layouts the empty Outstanding panel uses. */
+  const [emptyVariant, setEmptyVariant] = useState('upNext');
+  /* Demo only: pretend the saved card runs out before the next Auto Pay run. */
+  const [demoCardExpiring, setDemoCardExpiring] = useState(false);
+  const [previewInvoice, setPreviewInvoice] = useState(null);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [invoicesForPayment, setInvoicesForPayment] = useState([]);
   /** Survives the dialog closing, which is the point of it. */
@@ -86,7 +96,18 @@ export function DashboardPage() {
   /* Named for what it is, to keep it clear of `lastPayment` above — that one is
      the toast's transient copy, this one is derived from the invoices and is
      what the empty state reports. */
-  const lastSettlement = useMemo(() => getLastPayment(scopedInvoices), [scopedInvoices]);
+  const realLastSettlement = useMemo(() => getLastPayment(scopedInvoices), [scopedInvoices]);
+  /* The demo toggle empties the panel without a payment having happened, so
+     stand in a "just paid everything" batch for the layouts that report it. */
+  const lastSettlement = useMemo(() => {
+    if (realLastSettlement || !demoShowEmptyOutstanding || unpaidInvoices.length === 0) return realLastSettlement;
+    return {
+      paidAt: new Date().toISOString(),
+      count: unpaidInvoices.length,
+      invoices: unpaidInvoices,
+      amount: totals.outstanding,
+    };
+  }, [realLastSettlement, demoShowEmptyOutstanding, unpaidInvoices, totals.outstanding]);
   const filterMix = useMemo(() => getFilterMix(site), [site]);
   const recentReports = useMemo(() => getRecentReports(scopedReports, 1), [scopedReports]);
   /* Scoped like everything else on this dashboard: with a site selected the
@@ -118,7 +139,25 @@ export function DashboardPage() {
   const payAllOutstanding = () => beginPayment(outstandingInvoices);
 
   return (
-    <PortalShell activeNav="dashboard" mainSx={{ px: 0, pt: 0, pb: 0 }}>
+    <PortalShell
+      activeNav="dashboard"
+      mainSx={{ px: 0, pt: 0, pb: 0 }}
+      /* Review aids: A/B flips the whole dashboard; 1–5 flips Outstanding
+         between the paid-up layouts (clicking the active number again returns
+         to the live invoices). */
+      headerExtra={
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <LayoutSwitch value="A" />
+          <LayoutTabs
+            value={demoShowEmptyOutstanding ? emptyVariant : null}
+            onChange={(value) => {
+              if (value) setEmptyVariant(value);
+              setDemoShowEmptyOutstanding(Boolean(value));
+            }}
+          />
+        </Stack>
+      }
+    >
       {/* Greeting band — full-bleed, padding lives inside. */}
       <Box
         sx={{
@@ -185,6 +224,16 @@ export function DashboardPage() {
           onPay={canPay ? (invoice) => beginPayment([invoice]) : undefined}
           onPayAll={canPay ? payAllOutstanding : undefined}
           onGoToPayments={goToPayments}
+          emptyVariant={emptyVariant}
+          paidInvoices={scopedInvoices.filter((invoice) => invoice.status === 'Paid')}
+          paymentMethod={
+            demoCardExpiring && defaultMethod
+              ? { ...defaultMethod, details: { ...defaultMethod.details, expiryMonth: '12', expiryYear: '2026' } }
+              : defaultMethod
+          }
+          onOpenInvoice={setPreviewInvoice}
+          onManageAutopay={canManagePaymentMethods ? () => navigate('/settings/payment-methods') : undefined}
+          onSelectSite={(name) => setSite([name])}
         />
 
         <Box sx={{ flex: { xs: '1 1 auto', md: '1 1 0' }, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -226,6 +275,7 @@ export function DashboardPage() {
         open={payModalOpen}
         onClose={() => setPayModalOpen(false)}
         invoices={invoicesForPayment}
+        onInvoicesChange={setInvoicesForPayment}
         defaultTypeId={defaultMethod?.typeId}
         savedMethods={methods}
         defaultMethodId={defaultMethodId}
@@ -256,7 +306,31 @@ export function DashboardPage() {
             checked: demoShowEmptyOutstanding,
             onChange: setDemoShowEmptyOutstanding,
           },
+          {
+            id: 'empty-variant',
+            type: 'choice',
+            label: 'Empty state layout',
+            value: emptyVariant,
+            options: PAID_UP_VARIANTS,
+            onChange: (value) => {
+              setEmptyVariant(value);
+              setDemoShowEmptyOutstanding(true);
+            },
+          },
+          {
+            id: 'card-expiring',
+            label: 'Card expiring',
+            hint: 'Saved card expires before the next Auto Pay charge',
+            checked: demoCardExpiring,
+            onChange: setDemoCardExpiring,
+          },
         ]}
+      />
+
+      <InvoicePreviewDrawer
+        open={Boolean(previewInvoice)}
+        invoice={previewInvoice}
+        onClose={() => setPreviewInvoice(null)}
       />
 
       <PaymentConfirmationToast

@@ -325,6 +325,7 @@ export function InvoicePaymentPage() {
         open={payModalOpen}
         onClose={() => setPayModalOpen(false)}
         invoices={invoicesForPayment}
+        onInvoicesChange={setInvoicesForPayment}
         defaultTypeId={defaultMethod?.typeId}
         savedMethods={methods}
         defaultMethodId={defaultMethodId}

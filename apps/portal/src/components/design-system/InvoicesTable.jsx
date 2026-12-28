@@ -24,6 +24,23 @@ import {
 } from '../../data/invoiceStatusColors';
 import { formatInvoiceDueDate } from '../../data/mockInvoices';
 
+/** "Recurring • Quarterly" — the frequency after the dot sits back in a lighter grey. */
+function BillingFrequencyText({ value }) {
+  const theme = useTheme();
+  if (!value) return '—';
+  const [trigger, cadence] = value.split(' • ');
+  return (
+    <>
+      {trigger}
+      {cadence ? (
+        <Box component="span" sx={{ color: theme.palette.textSecondary3 }}>
+          {` • ${cadence}`}
+        </Box>
+      ) : null}
+    </>
+  );
+}
+
 export function InvoicesTable({
   invoices,
   sortField,
@@ -51,7 +68,7 @@ export function InvoicesTable({
   const contractColumnMinWidth = 200;
   const statusColumnMinWidth = 220;
   const paymentTypeColumnWidth = 168;
-  const billingFrequencyColumnWidth = 188;
+  const billingFrequencyColumnWidth = 212;
   const tableMinWidth =
     (showRowSelection ? checkboxColumnWidth : 0) +
     invoiceColumnWidth +
@@ -672,7 +689,7 @@ export function InvoicesTable({
                   noWrap
                   sx={{ ...secondaryCellTextSx, overflow: 'hidden', textOverflow: 'ellipsis' }}
                 >
-                  {invoice.billingFrequency ?? '—'}
+                  <BillingFrequencyText value={invoice.billingFrequency} />
                 </Typography>
               </TableCell>
             </TableRow>

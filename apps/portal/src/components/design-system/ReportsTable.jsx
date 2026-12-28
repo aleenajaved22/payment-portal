@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { Checkbox } from './Checkbox';
-import { ReportTypeChip } from './ReportTypeChip';
 import { formatInvoiceDueDate } from '../../data/mockInvoices';
 
 export function ReportsTable({
@@ -76,7 +75,7 @@ export function ReportsTable({
        screen. Without the explicit minWidth the fixed layout pushed the whole
        page sideways instead — 723px of document in a 375px viewport. */
     <TableContainer sx={{ width: '100%', maxWidth: '100%', overflowX: 'auto' }}>
-      <Table sx={{ tableLayout: 'fixed', width: '100%', minWidth: selectionEnabled ? 876 : 820 }}>
+      <Table sx={{ tableLayout: 'fixed', width: '100%', minWidth: selectionEnabled ? 728 : 672 }}>
         <TableHead>
           <TableRow>
             {selectionEnabled ? (
@@ -102,7 +101,7 @@ export function ReportsTable({
                 />
               </TableCell>
             ) : null}
-            <TableCell sx={{ ...headerCellSx, width: '24%' }} sortDirection={sortField === 'site' ? sortDirection : false}>
+            <TableCell sx={{ ...headerCellSx, width: '30%' }} sortDirection={sortField === 'site' ? sortDirection : false}>
               <TableSortLabel
                 active={sortField === 'site'}
                 direction={sortField === 'site' ? sortDirection : 'desc'}
@@ -112,7 +111,7 @@ export function ReportsTable({
                 Property
               </TableSortLabel>
             </TableCell>
-            <TableCell sx={{ ...headerCellSx, width: '16%' }} sortDirection={sortField === 'company' ? sortDirection : false}>
+            <TableCell sx={{ ...headerCellSx, width: '24%' }} sortDirection={sortField === 'company' ? sortDirection : false}>
               <TableSortLabel
                 active={sortField === 'company'}
                 direction={sortField === 'company' ? sortDirection : 'desc'}
@@ -122,8 +121,7 @@ export function ReportsTable({
                 Company
               </TableSortLabel>
             </TableCell>
-            <TableCell sx={{ ...headerCellSx, width: '18%' }}>Report Type</TableCell>
-            <TableCell sx={{ ...headerCellSx, width: '18%' }} sortDirection={sortField === 'day' ? sortDirection : false}>
+            <TableCell sx={{ ...headerCellSx, width: '22%' }} sortDirection={sortField === 'day' ? sortDirection : false}>
               <TableSortLabel
                 active={sortField === 'day'}
                 direction={sortField === 'day' ? sortDirection : 'desc'}
@@ -133,7 +131,7 @@ export function ReportsTable({
                 Day
               </TableSortLabel>
             </TableCell>
-            <TableCell sx={{ ...headerCellSx, width: onDownload ? '16%' : '20%' }} sortDirection={sortField === 'date' ? sortDirection : false}>
+            <TableCell sx={{ ...headerCellSx, width: onDownload ? '18%' : '24%' }} sortDirection={sortField === 'date' ? sortDirection : false}>
               <TableSortLabel
                 active={sortField === 'date'}
                 direction={sortField === 'date' ? sortDirection : 'desc'}
@@ -250,9 +248,6 @@ export function ReportsTable({
                 >
                   {report.company ?? '—'}
                 </Typography>
-              </TableCell>
-              <TableCell>
-                <ReportTypeChip type={report.reportType} />
               </TableCell>
               <TableCell>
                 <Typography variant="body2" sx={{ color: theme.palette.textSecondary2, fontSize: 14 }}>

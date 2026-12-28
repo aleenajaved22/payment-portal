@@ -6,8 +6,72 @@ import { useTheme } from '@mui/material/styles';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { CardHeading, GridCell } from './DashboardGrid';
 import { Button } from '../design-system';
-import { formatInvoiceDueDate, formatInvoiceTotal } from '../../data/mockInvoices';
+import { formatInvoiceTotal } from '../../data/mockInvoices';
 import { formatPaidWhen } from '../../data/dashboardMetrics';
+import { PAID_UP_VARIANTS, PaidUpVariant } from './PaidUpVariants';
+import { PaidUpOutstanding } from './PaidUpOutstanding';
+import { InvoiceRow } from './InvoiceRow';
+
+/* Tab 1 is the original mascot state; 2–5 are the redesigns. */
+const TAB_ORDER = ['original', 'upNext', 'properties', 'timeline', 'standing'];
+const LAYOUT_TABS = TAB_ORDER.map((id) => PAID_UP_VARIANTS.find((variant) => variant.id === id));
+
+/**
+ * Review aid: numbered tabs that flip the panel to each paid-up layout.
+ * Clicking the active tab again returns to the live invoices.
+ */
+export function LayoutTabs({ value, onChange }) {
+  const theme = useTheme();
+  return (
+    <Stack
+      direction="row"
+      role="tablist"
+      aria-label="Paid-up layouts"
+      sx={{
+        p: '3px',
+        gap: '2px',
+        borderRadius: '10px',
+        backgroundColor: theme.palette.surfaceGreySubtle,
+        border: `1px solid ${theme.palette.borderSubtle1}`,
+      }}
+    >
+      {LAYOUT_TABS.map((tab, index) => {
+        const selected = tab.id === value;
+        return (
+          <Box
+            key={tab.id}
+            component="button"
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            title={`${tab.label.replace(/^\d · /, '')}: ${tab.hint}`}
+            onClick={() => onChange(selected ? null : tab.id)}
+            sx={{
+              width: 32,
+              height: 28,
+              p: 0,
+              border: 'none',
+              borderRadius: '7px',
+              cursor: 'pointer',
+              font: 'inherit',
+              fontSize: 13,
+              fontWeight: 600,
+              fontVariantNumeric: 'tabular-nums',
+              color: selected ? theme.palette.textBrandOnSubtle : theme.palette.textSecondary2,
+              backgroundColor: selected ? theme.palette.surfaceWhite : 'transparent',
+              boxShadow: selected ? '0 1px 2px rgba(16,24,40,.08), 0 1px 3px rgba(16,24,40,.06)' : 'none',
+              transition: 'background-color .15s ease, color .15s ease',
+              '&:hover': { color: theme.palette.textPrimary },
+              '&:focus-visible': { outline: `2px solid ${theme.palette.textBrandOnSubtle}`, outlineOffset: 1 },
+            }}
+          >
+            {index + 1}
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
 
 /**
  * Everything owed, and the means to clear it — one surface instead of two.
@@ -73,72 +137,6 @@ function BarLegend({ items }) {
   );
 }
 
-function InvoiceRow({ invoice, onPay, isLast }) {
-  const theme = useTheme();
-  const days = invoice.daysToDue;
-  const isOverdue = invoice.status === 'Overdue';
-  const tone = isOverdue
-    ? { dot: theme.palette.surfaceAlertStrong, text: theme.palette.textAlert }
-    : { dot: theme.palette.surfaceWarningStrong, text: theme.palette.textSecondary2 };
-
-  let timing = null;
-  if (days !== null && days !== undefined) {
-    if (days < 0) timing = `${Math.abs(days)}d`;
-    else if (days === 0) timing = 'Today';
-    else timing = `${days}d`;
-  }
-
-  return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={1.5}
-      sx={{ py: 1.25, borderBottom: isLast ? 'none' : `1px solid ${theme.palette.borderSubtle1}` }}
-    >
-      <Box sx={{ width: 9, height: 9, borderRadius: '50%', flexShrink: 0, backgroundColor: tone.dot }} />
-
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 14, fontWeight: 500, color: theme.palette.textPrimary }} noWrap>
-          {invoice.site}
-        </Typography>
-        <Typography sx={{ mt: '1px', fontSize: 12, color: theme.palette.textSecondary3 }} noWrap>
-          {invoice.invoiceNumber} · due {formatInvoiceDueDate(invoice.dueDate)}
-        </Typography>
-      </Box>
-
-      <Typography
-        sx={{ fontSize: 12, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: tone.text, flexShrink: 0 }}
-      >
-        {timing}
-      </Typography>
-
-      <Typography
-        sx={{
-          width: 96,
-          textAlign: 'right',
-          fontSize: 14,
-          fontWeight: 600,
-          fontVariantNumeric: 'tabular-nums',
-          color: theme.palette.textPrimary,
-          flexShrink: 0,
-        }}
-      >
-        {invoice.amount}
-      </Typography>
-
-      {onPay ? (
-        <Button
-          variant="tertiaryGrey"
-          size="small"
-          onClick={() => onPay(invoice)}
-          sx={{ flexShrink: 0, minWidth: 'auto', px: 1.5, color: theme.palette.textBrand }}
-        >
-          Pay
-        </Button>
-      ) : null}
-    </Stack>
-  );
-}
 
 /**
  * Nothing owed reads as good news, not a blank panel — the gust clip and the
@@ -255,6 +253,13 @@ export function OutstandingPanel({
   onPayAll,
   onGoToPayments,
   onViewAll,
+  emptyVariant = 'original',
+  paidInvoices,
+  paymentMethod,
+  onManageAutopay,
+  onSelectSite,
+  onDownloadReceipt,
+  onOpenInvoice,
   flex = 1,
   last = false,
 }) {
@@ -271,7 +276,8 @@ export function OutstandingPanel({
       <CardHeading
         title="Outstanding"
         action={
-          hasOutstanding ? (
+          <Stack direction="row" alignItems="center" spacing={1.5}>
+          {hasOutstanding || (onViewAll && emptyVariant !== 'original') ? (
             /* The panel lists what is owed but is not the whole ledger — there
                was no way out of it to the full invoice list except the nav.
                "View all" mirrors the Reports panel's own escape hatch, and sits
@@ -287,13 +293,14 @@ export function OutstandingPanel({
                   View all
                 </Button>
               ) : null}
-              {onPayAll ? (
+              {hasOutstanding && onPayAll ? (
                 <Button variant="primary" onClick={onPayAll}>
                   Pay all
                 </Button>
               ) : null}
             </Stack>
-          ) : null
+          ) : null}
+          </Stack>
         }
       />
 
@@ -302,8 +309,33 @@ export function OutstandingPanel({
           {/* No bar beneath it: the track means "of everything billed, this much
               is still owed", and an empty grey track reads as a skeleton that
               never loaded rather than as a line with nothing left on it. */}
-          <OutstandingTotal>{formatInvoiceTotal(0)}</OutstandingTotal>
-          <EmptyOutstanding site={site} lastPayment={lastPayment} onGoToPayments={onGoToPayments} />
+          {emptyVariant === 'original' ? <OutstandingTotal>{formatInvoiceTotal(0)}</OutstandingTotal> : null}
+          {emptyVariant === 'upNext' ? (
+            <PaidUpOutstanding
+              site={site}
+              lastPayment={lastPayment}
+              paidInvoices={paidInvoices}
+              method={paymentMethod}
+              onManageAutopay={onManageAutopay}
+              onDownloadReceipt={onDownloadReceipt}
+              onViewAll={onViewAll}
+              onOpenInvoice={onOpenInvoice}
+            />
+          ) : emptyVariant === 'original' ? (
+            <EmptyOutstanding site={site} lastPayment={lastPayment} onGoToPayments={onGoToPayments} />
+          ) : (
+            <PaidUpVariant
+              variant={emptyVariant}
+              site={site}
+              lastPayment={lastPayment}
+              paidInvoices={paidInvoices}
+              method={paymentMethod}
+              onGoToPayments={onGoToPayments}
+              onManageAutopay={onManageAutopay}
+              onSelectSite={onSelectSite}
+              onDownloadReceipt={onDownloadReceipt}
+            />
+          )}
         </>
       ) : (
         <>

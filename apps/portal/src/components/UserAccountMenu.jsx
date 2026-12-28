@@ -61,15 +61,21 @@ function MenuRow({ icon, label, onClick, trailing, showChevron = true, labelColo
   );
 }
 
+const ROLE_LABELS = {
+  admin: 'Admin',
+  franchise_owner: 'Franchise Owner',
+  customer: 'Customer',
+};
+
 export function UserAccountMenu() {
   const theme = useTheme();
   const navigate = useNavigate();
   const { session, logout } = useAuth();
-  const { isAdmin } = usePortalView();
+  const { role, canManageUsers } = usePortalView();
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
   const displayName = session?.name || 'User';
-  const roleLabel = isAdmin ? 'Admin' : 'Customer';
+  const roleLabel = ROLE_LABELS[role];
 
   const close = () => setAnchorEl(null);
 
@@ -86,7 +92,7 @@ export function UserAccountMenu() {
         aria-expanded={open ? 'true' : undefined}
       >
         <Avatar sx={{ width: 32, height: 32 }} alt={displayName} src={AVATAR_SRC} />
-        {isAdmin ? (
+        {canManageUsers ? (
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
             <Stack direction="row" alignItems="center" spacing={0.25}>
               <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.textPrimary, lineHeight: 1.2 }}>

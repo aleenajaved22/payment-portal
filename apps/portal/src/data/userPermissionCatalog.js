@@ -1,11 +1,7 @@
 export const PERMISSION_ACTIONS = ['view', 'update'];
 
+/** Configurable modules. Dashboard is always on, so it is not listed here. */
 export const USER_PERMISSION_MODULES = [
-  {
-    id: 'dashboard',
-    label: 'Dashboard',
-    actions: { view: true, update: false },
-  },
   {
     id: 'reports',
     label: 'Reports',

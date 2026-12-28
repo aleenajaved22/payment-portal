@@ -9,7 +9,6 @@ import { ToolbarDateRangeField } from './ToolbarDateRangeField';
 import { Button, Search } from './design-system';
 import { toolbarSearchFieldSx, toolbarSearchIconSx } from './toolbarSearchFieldSx';
 import {
-  reportTypeFilterOptions,
   siteFilterOptions,
   weekFilterOptions,
 } from '../data/mockReports';
@@ -21,8 +20,6 @@ export function ReportsToolbar({
   onQueryChange,
   site,
   onSiteChange,
-  reportType,
-  onReportTypeChange,
   week,
   onWeekChange,
   dateRangeLabel,
@@ -69,12 +66,6 @@ export function ReportsToolbar({
             options={siteFilterOptions}
             searchable
             searchPlaceholder="Search properties"
-          />
-          <FilterSelect
-            label="Report Type"
-            value={reportType}
-            onChange={onReportTypeChange}
-            options={reportTypeFilterOptions}
           />
           {/* Labelled by what it filters, not by its first option — "This Week"
               as the resting label read as an applied filter when none was. */}

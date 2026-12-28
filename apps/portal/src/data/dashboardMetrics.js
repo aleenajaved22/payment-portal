@@ -143,6 +143,7 @@ export function getLastPayment(invoices = mockInvoices) {
   return {
     paidAt: latest,
     count: batch.length,
+    invoices: batch,
     amount: batch.reduce((sum, invoice) => sum + parseInvoiceAmount(invoice.amount), 0),
   };
 }

@@ -4,15 +4,18 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { primitive } from '@signal/design-tokens/colors';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { Button } from './design-system';
+import { DefaultMethodBadge } from './DefaultMethodBadge';
 import { getPaymentMethodRowDisplay, getPaymentMethodType } from '../data/paymentMethodCategories';
 import { PAYMENT_METHOD_LOGO_SIZE, PAYMENT_METHOD_TYPES, PaymentMethodLogoIcon } from './payment-method-logos';
 import { PaymentBrandMark, getPaymentBrandMark } from './payment-brand-marks';
 
 const METHOD_MARK_TILE = 40;
-const ROW_ACTION_WIDTH = 30;
+/** Fits "Make default" plus the delete icon; fixed so columns line up across rows. */
+const ROW_ACTIONS_WIDTH = 128;
 
 /** Brand mark when we have an official one, otherwise the generic type glyph — same tile either way. */
-function MethodMarkSlot({ method, Logo, listLogoSize }) {
+export function MethodMarkSlot({ method, Logo, listLogoSize, sx }) {
   const theme = useTheme();
   const brandId = method.typeId === 'credit-card' ? method.details?.brand : method.typeId;
   const hasBrandMark = Boolean(getPaymentBrandMark(brandId));
@@ -29,6 +32,7 @@ function MethodMarkSlot({ method, Logo, listLogoSize }) {
         borderRadius: '6px',
         backgroundColor: primitive.grey[50],
         lineHeight: 0,
+        ...sx,
       }}
     >
       {hasBrandMark ? (
@@ -119,7 +123,14 @@ function FieldColumn({ field, sx }) {
   );
 }
 
-export function PaymentMethodListRow({ method, onRemove, showActions = true, isFirst = false }) {
+export function PaymentMethodListRow({
+  method,
+  isDefault = false,
+  onMakeDefault,
+  onRemove,
+  showActions = true,
+  isFirst = false,
+}) {
   const theme = useTheme();
   const type = getPaymentMethodType(method.typeId, PAYMENT_METHOD_TYPES);
   const display = getPaymentMethodRowDisplay(method);
@@ -141,8 +152,8 @@ export function PaymentMethodListRow({ method, onRemove, showActions = true, isF
         boxSizing: 'border-box',
         overflow: 'hidden',
         gridTemplateColumns: {
-          xs: `${METHOD_MARK_TILE}px minmax(0, 1fr) ${ROW_ACTION_WIDTH}px`,
-          md: `${METHOD_MARK_TILE}px minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) ${ROW_ACTION_WIDTH}px`,
+          xs: `${METHOD_MARK_TILE}px minmax(0, 1fr) auto`,
+          md: `${METHOD_MARK_TILE}px minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) ${ROW_ACTIONS_WIDTH}px`,
         },
         borderTop: isFirst ? 'none' : `1px solid ${theme.palette.borderSubtle1}`,
       }}
@@ -150,36 +161,56 @@ export function PaymentMethodListRow({ method, onRemove, showActions = true, isF
       <MethodMarkSlot method={method} Logo={type?.Logo} listLogoSize={type?.listLogoSize} />
 
       <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
-        <Typography
-          sx={{
-            fontSize: 15,
-            fontWeight: 600,
-            lineHeight: '20px',
-            color: theme.palette.textPrimary,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {display.primary}
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 0.75, minWidth: 0 }}>
+          <Typography
+            sx={{
+              fontSize: 15,
+              fontWeight: 600,
+              lineHeight: '20px',
+              color: theme.palette.textPrimary,
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {display.primary}
+          </Typography>
+          {isDefault ? <DefaultMethodBadge sx={{ lineHeight: '16px' }} /> : null}
+        </Box>
         <Typography sx={{ fontSize: 12, lineHeight: '18px', color: theme.palette.textSecondary3 }}>
           {display.reference}
         </Typography>
       </Box>
 
-      <FieldColumn field={fieldOne} sx={{ display: { xs: 'none', md: 'block' } }} />
-      <FieldColumn field={fieldTwo} sx={{ display: { xs: 'none', md: 'block' } }} />
+      {/* With a single field (the wallet emails) it takes both columns, so it stays on one line. */}
+      <FieldColumn
+        field={fieldOne}
+        sx={{ display: { xs: 'none', md: 'block' }, gridColumn: { md: fieldTwo ? 'auto' : 'span 2' } }}
+      />
+      {fieldTwo ? <FieldColumn field={fieldTwo} sx={{ display: { xs: 'none', md: 'block' } }} /> : null}
 
       <Box
         sx={{
           display: 'flex',
+          alignItems: 'center',
           justifyContent: 'flex-end',
-          width: ROW_ACTION_WIDTH,
+          gap: 0.5,
+          width: { md: ROW_ACTIONS_WIDTH },
           flexShrink: 0,
           justifySelf: 'end',
         }}
       >
+        {showActions && !isDefault && onMakeDefault ? (
+          <Button
+            variant="onlyText"
+            onClick={() => onMakeDefault(method.id)}
+            aria-label={`Make ${display.primary}, ${display.reference} the default payment method`}
+            sx={{ minWidth: 0, height: 30, px: 0.5, fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            Make default
+          </Button>
+        ) : null}
         {showActions ? (
           <RowAction
             label={`Remove ${display.primary}`}

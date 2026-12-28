@@ -4,10 +4,12 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
+import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import { useState } from 'react';
 import { AddPaymentMethodModal } from '../AddPaymentMethodModal';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { PaymentMethodListRow } from '../PaymentMethodListRow';
+import { PaymentMethodSummaryCard } from '../PaymentMethodSummaryCard';
 import { Button, EmptyState } from '../design-system';
 import { usePaymentMethods } from '../../context/PaymentMethodsContext';
 import {
@@ -19,14 +21,24 @@ import { PAYMENT_METHOD_TYPES } from '../payment-method-logos';
 
 export function PaymentMethodsPanel() {
   const theme = useTheme();
-  const { methods, defaultMethodId, addPaymentMethod, removePaymentMethod } = usePaymentMethods();
+  const { methods, defaultMethodId, addPaymentMethod, setDefaultPaymentMethod, removePaymentMethod } =
+    usePaymentMethods();
   const [addOpen, setAddOpen] = useState(false);
   const [addCategory, setAddCategory] = useState(null);
   const [methodPendingRemoval, setMethodPendingRemoval] = useState(null);
+  /** Open state is kept apart from the method so the card stays put while the
+      dialog fades out. */
+  const [makeDefaultOpen, setMakeDefaultOpen] = useState(false);
+  const [methodToMakeDefault, setMethodToMakeDefault] = useState(null);
 
   const openAddPaymentMethod = () => {
     setAddCategory(null);
     setAddOpen(true);
+  };
+
+  const askToMakeDefault = (method) => {
+    setMethodToMakeDefault(method);
+    setMakeDefaultOpen(true);
   };
 
   return (
@@ -100,6 +112,8 @@ export function PaymentMethodsPanel() {
                       <PaymentMethodListRow
                         key={method.id}
                         method={method}
+                        isDefault={method.id === defaultMethodId}
+                        onMakeDefault={() => askToMakeDefault(method)}
                         onRemove={() => setMethodPendingRemoval(method)}
                         isFirst={index === 0}
                       />
@@ -127,6 +141,22 @@ export function PaymentMethodsPanel() {
           setMethodPendingRemoval(null);
         }}
       />
+
+      <ConfirmDialog
+        open={makeDefaultOpen}
+        tone="brand"
+        icon={<CreditCardOutlinedIcon sx={{ fontSize: 20 }} />}
+        title="Make this your default?"
+        description="It'll be selected first when you pay."
+        confirmLabel="Make default"
+        onClose={() => setMakeDefaultOpen(false)}
+        onConfirm={() => {
+          setDefaultPaymentMethod(methodToMakeDefault.id);
+          setMakeDefaultOpen(false);
+        }}
+      >
+        <PaymentMethodSummaryCard method={methodToMakeDefault} />
+      </ConfirmDialog>
 
       <AddPaymentMethodModal
         open={addOpen}

@@ -228,7 +228,7 @@ const mockInvoiceRows = [
     amount: '$2,340.00',
     status: 'Overdue',
     contract: 'Contract Q2-2024',
-    dueDate: dueIn(1),
+    dueDate: dueIn(-1),
     invoiceDate: issuedAgo(42),
     paymentTerms: 'NET 10',
     filterCount: 16,
@@ -240,7 +240,7 @@ const mockInvoiceRows = [
     amount: '$2,910.00',
     status: 'Pending',
     contract: 'Contract Q2-2024',
-    dueDate: dueIn(-14),
+    dueDate: dueIn(14),
     invoiceDate: issuedAgo(21),
     paymentTerms: 'NET 10',
     filterCount: 20,
@@ -276,11 +276,24 @@ const mockInvoiceRows = [
 /** Checkout receipt chip: how the invoice is collected. */
 const AUTO_PAY_INVOICE_IDS = new Set(['2', '4', '5', '8', '11', '13']);
 
+/** How often each property is billed. Quarterly matches the plan cadence in subscriptionMock. */
+const BILLING_CADENCE_BY_SITE = {
+  'KFC Owen Tech': 'Quarterly',
+  'KFC Lakeview': 'Quarterly',
+  'KFC Fremont': 'Monthly',
+};
+
+/** "Recurring • Quarterly" — what triggers the bill, then how often. */
+function billingFrequencyFor(invoice) {
+  const trigger = Number(invoice.id) % 2 === 1 ? 'Recurring' : 'At Service';
+  return [trigger, BILLING_CADENCE_BY_SITE[invoice.site]].filter(Boolean).join(' • ');
+}
+
 export const mockInvoices = mockInvoiceRows.map((invoice) => ({
   ...invoice,
   company: invoiceCompanyBySite[invoice.site] ?? '—',
   payMode: AUTO_PAY_INVOICE_IDS.has(invoice.id) ? 'Auto Pay' : 'Manual',
-  billingFrequency: Number(invoice.id) % 2 === 1 ? 'Recurring' : 'At Service',
+  billingFrequency: billingFrequencyFor(invoice),
 }));
 
 export function getUniqueInvoiceSites(invoices = mockInvoices) {

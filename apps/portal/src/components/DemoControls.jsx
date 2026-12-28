@@ -107,7 +107,57 @@ export function DemoControls({ items = [] }) {
         </Typography>
 
         <Stack spacing={0.25}>
-          {items.map((item) => (
+          {items.map((item) =>
+            item.type === 'choice' ? (
+              <Box key={item.id} sx={{ px: 0.5, pt: 1.25 }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.textPrimary }}>
+                  {item.label}
+                </Typography>
+                <Stack role="radiogroup" aria-label={item.label} spacing={0.25} sx={{ mt: 0.75, mx: -0.5 }}>
+                  {item.options.map((option) => {
+                    const selected = option.id === item.value;
+                    return (
+                      <Box
+                        key={option.id}
+                        component="button"
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => item.onChange(option.id)}
+                        sx={{
+                          textAlign: 'left',
+                          font: 'inherit',
+                          px: 1,
+                          py: 0.75,
+                          border: 'none',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          backgroundColor: selected ? theme.palette.surfaceBrandSubtle : 'transparent',
+                          '&:hover': {
+                            backgroundColor: selected ? theme.palette.surfaceBrandSubtle : theme.palette.surfaceGreySubtle,
+                          },
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontSize: 13,
+                            fontWeight: selected ? 600 : 500,
+                            color: selected ? theme.palette.textBrandOnSubtle : theme.palette.textPrimary,
+                          }}
+                        >
+                          {option.label}
+                        </Typography>
+                        {option.hint ? (
+                          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: theme.palette.textSecondary2 }}>
+                            {option.hint}
+                          </Typography>
+                        ) : null}
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              </Box>
+            ) : (
             <Stack
               key={item.id}
               component="label"
@@ -140,7 +190,8 @@ export function DemoControls({ items = [] }) {
                 onChange={(event) => item.onChange(event.target.checked)}
               />
             </Stack>
-          ))}
+            ),
+          )}
         </Stack>
       </Popover>
     </>

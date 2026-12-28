@@ -10,6 +10,7 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatInvoiceTotal, formatMMDDYY, sumInvoiceAmounts } from '../data/mockInvoices';
 import { Button, Chip, Dialog } from './design-system';
+import { AddInvoicesPicker } from './AddInvoicesPicker';
 import { NEW_METHOD_VALUE } from './CheckoutSavedMethods';
 import { PayInvoicesFormPanel } from './PayInvoicesFormPanel';
 import { PAYMENT_METHODS } from './payment-method-logos';
@@ -87,6 +88,8 @@ export function PaymentMethodModal({
   open,
   onClose,
   invoices = [],
+  /** Lets the customer change what is being paid from the receipt; omit to lock it. */
+  onInvoicesChange,
   defaultTypeId,
   savedMethods = [],
   defaultMethodId,
@@ -453,7 +456,9 @@ export function PaymentMethodModal({
               able to push the figure being authorised out of view. */}
           <Box
             sx={{
-              flex: 1,
+              /* Sized to its rows, shrinking to scroll only when they run out
+                 of room, so the add button sits right under the last one. */
+              flex: '0 1 auto',
               minHeight: 0,
               overflowY: { xs: 'visible', md: 'auto' },
             }}
@@ -498,6 +503,11 @@ export function PaymentMethodModal({
               </Stack>
             )}
           </Box>
+
+          {showForm && onInvoicesChange ? (
+            <AddInvoicesPicker invoices={invoices} onChange={onInvoicesChange} />
+          ) : null}
+          <Box sx={{ flex: 1 }} />
 
           {invoices.length > 0 ? (
                 <Box

@@ -1,9 +1,13 @@
-import { FIGMA_EDIT_USER_ASSOCIATIONS } from './franchiseSiteCatalog';
+import { FIGMA_EDIT_USER_ASSOCIATIONS, getCompaniesForSites } from './franchiseSiteCatalog';
+import { mockUsers } from './mockUsers';
 import {
   DEFAULT_USER_PERMISSIONS,
   normalizeUserPermissions,
   setFullAccessForAction,
 } from './userPermissionCatalog';
+
+/** Franchises of the signed-in user in the Franchise Owner view: the seeded owner's. */
+export const SIGNED_IN_OWNER_FRANCHISES = mockUsers.find((user) => user.franchiseOwner)?.franchises ?? [];
 
 /** Demo delay before invite email verification resolves (ms). */
 export const INVITE_EMAIL_VERIFY_MS = 1600;
@@ -23,6 +27,7 @@ export function getFranchiseOwnerInviteMock() {
     firstName: 'Morgan',
     lastName: 'Whitfield',
     franchises: [...FIGMA_EDIT_USER_ASSOCIATIONS.franchises],
+    companies: getCompaniesForSites(FIGMA_EDIT_USER_ASSOCIATIONS.sites),
     sites: [...FIGMA_EDIT_USER_ASSOCIATIONS.sites],
     permissions,
   };

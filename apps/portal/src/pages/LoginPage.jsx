@@ -18,6 +18,8 @@ import iconMail from '../assets/login/icon-mail.svg';
 
 const FILTERGO_GREEN = '#2DA511';
 const FILTERGO_GREEN_HOVER = '#25910E';
+/** Used when Login is tapped with an empty email field (demo shortcut). */
+const DEMO_LOGIN_EMAIL = 'alina@example.com';
 
 const inputIconSx = { width: 20, height: 20, display: 'block' };
 
@@ -63,22 +65,10 @@ export function LoginPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const nextErrors = {};
-
-    if (!email.trim()) {
-      nextErrors.email = 'Email is required';
-    }
-    if (!password.trim()) {
-      nextErrors.password = 'Password is required';
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-
+    /* Demo: credentials are optional. An empty form signs in as the seeded
+       demo customer so the portal can be opened with a single tap. */
     setErrors({});
-    login(email);
+    login(email.trim() || DEMO_LOGIN_EMAIL);
     navigate('/dashboard', { replace: true });
   };
 
@@ -181,6 +171,7 @@ export function LoginPage() {
       <Box
         component="form"
         onSubmit={handleSubmit}
+        noValidate
         sx={{
           position: 'relative',
           zIndex: 1,

@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { DashboardPage } from './pages/DashboardPage';
+import { DashboardPageB } from './pages/DashboardPageB';
 import { InvoicePaymentPage } from './pages/InvoicePaymentPage';
 import { LoginPage } from './pages/LoginPage';
 import { PaymentMethodsPage } from './pages/PaymentMethodsPage';
+import { ReceiptPage } from './pages/ReceiptPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
@@ -28,6 +30,14 @@ export default function App() {
         }
       />
       <Route
+        path="/dashboard-b"
+        element={
+          <ProtectedRoute>
+            <DashboardPageB />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/reports"
         element={
           <ProtectedRoute>
@@ -48,6 +58,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <PaymentMethodsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/receipt"
+        element={
+          <ProtectedRoute>
+            <ReceiptPage />
           </ProtectedRoute>
         }
       />

@@ -6,37 +6,39 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { usePortalView } from '../context/PortalViewContext';
 import { SignalLogo } from './SignalLogo';
 import { UserAccountMenu } from './UserAccountMenu';
+import { dashboardPath } from './dashboard/LayoutSwitch';
 import { Tab, Tabs } from './design-system';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', value: 'dashboard', path: '/dashboard', adminOnly: false },
-  { label: 'Reports', value: 'reports', path: '/reports', adminOnly: false },
-  { label: 'Payments', value: 'invoice-payment', path: '/invoice-payment', adminOnly: false },
-  { label: 'Customer Management', value: 'user-management', path: '/users', adminOnly: true },
+  { label: 'Dashboard', value: 'dashboard', path: '/dashboard', managersOnly: false },
+  { label: 'Reports', value: 'reports', path: '/reports', managersOnly: false },
+  { label: 'Payments', value: 'invoice-payment', path: '/invoice-payment', managersOnly: false },
+  { label: 'Customer Management', value: 'user-management', path: '/users', managersOnly: true },
 ];
 
 const VIEW_ROLES = [
   { id: 'admin', label: 'Admin' },
+  { id: 'franchise_owner', label: 'Franchise Owner' },
   { id: 'customer', label: 'Customer' },
 ];
 
 /** `activeNav` matches a top tab value, or `false` when the page is not in the main nav. */
-export function PortalShell({ activeNav = 'reports', banner, mainSx, children }) {
+export function PortalShell({ activeNav = 'reports', banner, headerExtra, mainSx, children }) {
   const theme = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const { role, isAdmin, setRole } = usePortalView();
-  const navItems = NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly);
+  const { role, isAdmin, canManageUsers, setRole } = usePortalView();
+  const navItems = NAV_ITEMS.filter((item) => canManageUsers || !item.managersOnly);
   const tabValue = navItems.some((item) => item.value === activeNav) ? activeNav : false;
 
   useEffect(() => {
-    if (!isAdmin && location.pathname.startsWith('/users')) {
+    if (!canManageUsers && location.pathname.startsWith('/users')) {
       navigate('/dashboard', { replace: true });
     }
     if (isAdmin && location.pathname.startsWith('/settings/payment-methods')) {
       navigate('/settings', { replace: true });
     }
-  }, [isAdmin, location.pathname, navigate]);
+  }, [isAdmin, canManageUsers, location.pathname, navigate]);
 
   return (
     <Box sx={{ minHeight: '100vh', m: 0, backgroundColor: theme.palette.surfaceWhite }}>
@@ -89,7 +91,7 @@ export function PortalShell({ activeNav = 'reports', banner, mainSx, children })
               scrollButtons={false}
               onChange={(_, value) => {
                 const item = navItems.find((nav) => nav.value === value);
-                if (item) navigate(item.path);
+                if (item) navigate(item.value === 'dashboard' ? dashboardPath() : item.path);
               }}
               sx={{
                 minHeight: 34,
@@ -119,7 +121,10 @@ export function PortalShell({ activeNav = 'reports', banner, mainSx, children })
             </Tabs>
           </Box>
 
-          <UserAccountMenu />
+          <Stack direction="row" alignItems="center" spacing={2} sx={{ zIndex: 1 }}>
+            {headerExtra}
+            <UserAccountMenu />
+          </Stack>
         </Stack>
       </Box>
 

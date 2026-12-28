@@ -1,4 +1,4 @@
-import { siteFilterOptions } from './mockReports';
+import { companyBySite, siteFilterOptions } from './mockReports';
 
 const PORTAL_KFC_SITES = siteFilterOptions.filter((option) => option !== 'All properties');
 
@@ -35,6 +35,18 @@ export const SITES_BY_FRANCHISE = {
   ],
 };
 
+/** Operating company of each property — sits between franchise and property. */
+const COMPANY_BY_SITE = {
+  ...companyBySite,
+  'Milwaukee tools': 'Prairie Dining Group',
+  'Zorinski Lake': 'Prairie Dining Group',
+  'Cosmic Munchies': 'Cosmic Foods LLC',
+  'Interstellar Eats': 'Granite State Eats',
+  'Celestial Cuisine': 'Granite State Eats',
+  'Astral Delights': 'Astral Hospitality',
+  'Universal Bites': 'Astral Hospitality',
+};
+
 export const ALL_FRANCHISES_FILTER = 'All franchises';
 
 export const userFranchiseFilterOptions = [ALL_FRANCHISES_FILTER, ...FRANCHISE_OPTIONS];
@@ -67,6 +79,21 @@ export function getSitesForFranchises(franchiseNames) {
     }
   }
   return sites.sort((a, b) => a.localeCompare(b));
+}
+
+export function getCompaniesForSites(sites) {
+  const companies = new Set((sites ?? []).map((site) => COMPANY_BY_SITE[site]).filter(Boolean));
+  return [...companies].sort((a, b) => a.localeCompare(b));
+}
+
+export function getCompaniesForFranchises(franchiseNames) {
+  return getCompaniesForSites(getSitesForFranchises(franchiseNames));
+}
+
+/** Properties of the selected companies, limited to the selected franchises. */
+export function getSitesForCompanies(franchiseNames, companyNames) {
+  const selected = companyNames ?? [];
+  return getSitesForFranchises(franchiseNames).filter((site) => selected.includes(COMPANY_BY_SITE[site]));
 }
 
 /** Figma Edit User (266:945) — reference selection for demos. */

@@ -72,6 +72,7 @@ export function TeamProvider({ children }) {
       invitedAt: now,
       addedAt: now,
       franchises: associations.franchises ?? [],
+      companies: associations.companies ?? [],
       sites: associations.sites ?? [],
       permissions: associations.permissions,
       franchiseOwner: Boolean(associations.franchiseOwner),

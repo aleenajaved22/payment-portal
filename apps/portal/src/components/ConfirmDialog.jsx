@@ -28,6 +28,8 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   tone = 'danger',
   icon,
+  /** Shows the thing being acted on, between the text and the buttons. */
+  children,
   onConfirm,
   onClose,
 }) {
@@ -96,6 +98,8 @@ export function ConfirmDialog({
           ) : null}
         </Box>
       </Stack>
+
+      {children ? <Box sx={{ mt: 2.5 }}>{children}</Box> : null}
 
       <Stack direction="row" spacing={1.25} justifyContent="flex-end" sx={{ mt: 3 }}>
         <Button variant="secondaryGrey" onClick={onClose}>

@@ -10,6 +10,7 @@ import { useTheme } from '@mui/material/styles';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Checkbox, Radio } from '@signal/ui';
 import { getPaymentMethodRowDisplay, getPaymentMethodType } from '../data/paymentMethodCategories';
+import { DefaultMethodBadge } from './DefaultMethodBadge';
 import { PAYMENT_METHOD_TYPES, PaymentMethodLogoIcon } from './payment-method-logos';
 
 /**
@@ -299,24 +300,7 @@ export function CheckoutSavedMethods({ methods, selectedId, onSelect, defaultMet
                   <Typography sx={{ fontSize: 14, fontWeight: 600, color: theme.palette.textPrimary }} noWrap>
                     {display.primary}
                   </Typography>
-                  {method.id === defaultMethodId ? (
-                    <Typography
-                      sx={{
-                        flexShrink: 0,
-                        px: 0.75,
-                        py: '1px',
-                        borderRadius: '999px',
-                        fontSize: 10,
-                        fontWeight: 600,
-                        letterSpacing: '0.02em',
-                        textTransform: 'uppercase',
-                        color: theme.palette.textBrandOnSubtle,
-                        backgroundColor: theme.palette.surfaceBrandSubtle,
-                      }}
-                    >
-                      Default
-                    </Typography>
-                  ) : null}
+                  {method.id === defaultMethodId ? <DefaultMethodBadge /> : null}
                 </Stack>
                 {detail ? (
                   <Typography sx={{ fontSize: 12, color: theme.palette.textSecondary2 }} noWrap>
