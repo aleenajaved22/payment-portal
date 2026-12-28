@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import InputAdornment from '@mui/material/InputAdornment';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import Popover from '@mui/material/Popover';
@@ -6,15 +7,18 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { useMemo, useState } from 'react';
 import { useInvoices } from '../context/InvoicesContext';
 import { getUnpaidInvoicesSorted } from '../data/dashboardMetrics';
-import { formatInvoiceDueDate, formatInvoiceTotal, sumInvoiceAmounts } from '../data/mockInvoices';
-import { Button, Checkbox } from './design-system';
+import { formatInvoiceTotal, sumInvoiceAmounts } from '../data/mockInvoices';
+import { Button, Checkbox, Search } from './design-system';
 import { dropdownMenuPaperShadow } from './selectChevronProps';
+import { toolbarSearchFieldSx, toolbarSearchIconSx } from './toolbarSearchFieldSx';
 
 /** The receipt column (360) less its padding. */
 const PICKER_WIDTH = 312;
+const SEARCH_PLACEHOLDER = 'Search invoice or property';
 
 const countLabel = (count) => `${count} ${count === 1 ? 'invoice' : 'invoices'}`;
 
@@ -23,11 +27,6 @@ function confirmLabel(addedCount, removedCount) {
   if (addedCount && removedCount) return 'Update receipt';
   if (removedCount) return `Remove ${countLabel(removedCount)}`;
   return addedCount ? `Add ${countLabel(addedCount)}` : 'Add invoices';
-}
-
-function dueLabel(invoice) {
-  if (invoice.status === 'Payment Failed') return 'Payment failed';
-  return `${invoice.status === 'Pending' ? 'Due' : 'Overdue'} ${formatInvoiceDueDate(invoice.dueDate)}`;
 }
 
 function PickerRow({ invoice, checked, onToggle }) {
@@ -72,8 +71,7 @@ function PickerRow({ invoice, checked, onToggle }) {
           {invoice.site}
         </Typography>
       </Box>
-      {/* The date sits under the amount: beside the site name it was cut off. */}
-      <Box sx={{ flexShrink: 0, textAlign: 'right' }}>
+      <Box sx={{ flexShrink: 0, alignSelf: 'flex-start', textAlign: 'right' }}>
         <Typography
           sx={{
             fontSize: 14,
@@ -85,15 +83,11 @@ function PickerRow({ invoice, checked, onToggle }) {
         >
           {invoice.amount}
         </Typography>
-        <Typography
-          sx={{
-            fontSize: 12,
-            lineHeight: '18px',
-            color: invoice.status === 'Pending' ? theme.palette.textSecondary2 : theme.palette.textAlert,
-          }}
-        >
-          {dueLabel(invoice)}
-        </Typography>
+        {invoice.status === 'Payment Failed' ? (
+          <Typography sx={{ fontSize: 12, lineHeight: '18px', color: theme.palette.textAlert }}>
+            Payment failed
+          </Typography>
+        ) : null}
       </Box>
     </ListItemButton>
   );
@@ -117,6 +111,8 @@ export function AddInvoicesPicker({ invoices, onChange }) {
   /** The receipt as it was when the picker opened. Reading it live would
       reshuffle the rows while the picker is still fading out. */
   const [startingInvoices, setStartingInvoices] = useState([]);
+  /** Narrows the rows on show. Ticks on hidden rows still count. */
+  const [query, setQuery] = useState('');
   const open = Boolean(anchorEl);
 
   const unpaid = useMemo(() => getUnpaidInvoicesSorted(allInvoices), [allInvoices]);
@@ -138,6 +134,7 @@ export function AddInvoicesPicker({ invoices, onChange }) {
   const openPicker = (event) => {
     setStartingInvoices(invoices);
     setDraftIds(receiptIds);
+    setQuery('');
     setAnchorEl(event.currentTarget);
   };
 
@@ -156,9 +153,13 @@ export function AddInvoicesPicker({ invoices, onChange }) {
     });
   };
 
+  const searchText = query.trim().toLowerCase();
+  const matchesSearch = (invoice) =>
+    [invoice.invoiceNumber, invoice.site].some((value) => value?.toLowerCase().includes(searchText));
+
   const groups = [
-    { id: 'available', label: 'Add more invoices', rows: available },
-    { id: 'on-receipt', label: 'Already on receipt', rows: onReceipt },
+    { id: 'available', label: 'Add more invoices', rows: available.filter(matchesSearch) },
+    { id: 'on-receipt', label: 'Already on receipt', showLabel: true, rows: onReceipt.filter(matchesSearch) },
   ].filter((group) => group.rows.length > 0);
 
   return (
@@ -210,16 +211,43 @@ export function AddInvoicesPicker({ invoices, onChange }) {
           },
         }}
       >
+        <Box sx={{ flexShrink: 0, px: 2, pt: 1.5, pb: 1 }}>
+          <Search
+            placeholder={SEARCH_PLACEHOLDER}
+            variant="outlined"
+            size="small"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            autoComplete="off"
+            inputProps={{ 'aria-label': SEARCH_PLACEHOLDER }}
+            sx={{ ...toolbarSearchFieldSx(theme, { placeholder: SEARCH_PLACEHOLDER }), width: '100%' }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchRoundedIcon sx={toolbarSearchIconSx(theme)} />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </Box>
+
         <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', pb: 0.5 }}>
+          {groups.length === 0 ? (
+            <Typography role="status" sx={{ px: 2, py: 1.5, fontSize: 14, color: theme.palette.textSecondary2 }}>
+              No matches
+            </Typography>
+          ) : null}
           {groups.map((group) => (
             <Box key={group.id}>
-              <Typography
-                id={`invoice-picker-${group.id}`}
-                sx={{ px: 2, pt: 1.5, pb: 0.5, fontSize: 12, fontWeight: 600, color: theme.palette.textSecondary2 }}
-              >
-                {group.label}
-              </Typography>
-              <List dense disablePadding role="group" aria-labelledby={`invoice-picker-${group.id}`}>
+              {group.showLabel ? (
+                <Typography
+                  aria-hidden
+                  sx={{ px: 2, pt: 1.5, pb: 0.5, fontSize: 12, fontWeight: 600, color: theme.palette.textSecondary2 }}
+                >
+                  {group.label}
+                </Typography>
+              ) : null}
+              <List dense disablePadding role="group" aria-label={group.label}>
                 {group.rows.map((invoice) => (
                   <PickerRow
                     key={invoice.id}

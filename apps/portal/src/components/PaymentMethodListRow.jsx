@@ -46,7 +46,17 @@ export function MethodMarkSlot({ method, Logo, listLogoSize, sx }) {
   );
 }
 
-/** Ghost action — invisible until the row is hovered, always visible on keyboard focus. */
+/** Row actions stay hidden until the row is hovered or the action has keyboard focus.
+    Touch screens have no hover, so there they always show. */
+const revealOnRowHoverSx = {
+  opacity: 0,
+  transition: 'opacity 0.15s ease, color 0.15s ease',
+  '&:focus-visible': { opacity: 1 },
+  '.payment-method-row:hover &': { opacity: 1 },
+  '@media (hover: none)': { opacity: 1 },
+};
+
+/** Icon-only row action. */
 function RowAction({ label, icon, onClick }) {
   const theme = useTheme();
 
@@ -61,12 +71,8 @@ function RowAction({ label, icon, onClick }) {
         border: 'none',
         backgroundColor: 'transparent',
         color: theme.palette.textSecondary3,
-        opacity: 0,
-        transition: 'opacity 0.15s ease, color 0.15s ease',
+        ...revealOnRowHoverSx,
         '&:hover': { backgroundColor: 'transparent', color: theme.palette.textPrimary },
-        '&:focus-visible': { opacity: 1 },
-        '.payment-method-row:hover &': { opacity: 1 },
-        '@media (hover: none)': { opacity: 1 },
       }}
     >
       {icon}
@@ -206,7 +212,15 @@ export function PaymentMethodListRow({
             variant="onlyText"
             onClick={() => onMakeDefault(method.id)}
             aria-label={`Make ${display.primary}, ${display.reference} the default payment method`}
-            sx={{ minWidth: 0, height: 30, px: 0.5, fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0 }}
+            sx={{
+              ...revealOnRowHoverSx,
+              minWidth: 0,
+              height: 30,
+              px: 0.5,
+              fontSize: 13,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
           >
             Make default
           </Button>
